@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>OmniStock & Caixa - Controle de Entrada e Saída (V2.2)</title>
+  <title>OmniStock & Caixa - Controle de Entrada e Saída (V2.3)</title>
   
   <!-- Estilos e Design System Liquid Glass -->
   <link rel="stylesheet" href="css/styles.css">
@@ -339,10 +339,18 @@
         <div class="pos-terminal-layout">
           <!-- Esquerda: Adição de Itens -->
           <div class="glass-panel pos-panel">
+            <!-- Botão de Destaque para Mobile: Escanear com Câmera (Toque Grande no Topo) -->
+            <div class="pos-mobile-scanner-bar">
+              <button type="button" class="btn btn-primary btn-scanner-prominent" onclick="app.openScannerForPos()">
+                <i data-lucide="scan-line" style="width: 20px; height: 20px;"></i>
+                <span>Escanear Código (Câmera)</span>
+              </button>
+            </div>
+
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px;">
               <h3 style="font-size: 1.05rem; font-weight: 700;">Adicionar Produtos</h3>
-              <!-- Botão em Destaque: Scanner de Câmera -->
-              <button type="button" class="btn btn-primary btn-sm" onclick="app.openScannerForPos()" style="gap: 6px;">
+              <!-- Botão em Destaque: Scanner de Câmera (Desktop) -->
+              <button type="button" class="btn btn-primary btn-sm desktop-only-scan-btn" onclick="app.openScannerForPos()" style="gap: 6px;">
                 <i data-lucide="scan-line" style="width: 16px; height: 16px;"></i>
                 <span>Escanear Código</span>
               </button>
@@ -1008,7 +1016,8 @@
       </div>
 
       <h4 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 10px;">Itens da Operação:</h4>
-      <div class="glass-panel" style="padding: 0; overflow: hidden; margin-bottom: 16px;">
+      <!-- Tabela para Desktop -->
+      <div class="glass-panel table-responsive" style="padding: 0; overflow: hidden; margin-bottom: 16px;">
         <table class="data-table" style="font-size: 0.82rem;">
           <thead>
             <tr>
@@ -1021,6 +1030,8 @@
           <tbody id="movDetailItemsBody"></tbody>
         </table>
       </div>
+      <!-- Cards Verticais para Mobile (Zero Tabelas Cortadas) -->
+      <div id="movDetailItemsMobile" class="mov-detail-cards-mobile" style="margin-bottom: 16px;"></div>
 
       <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-radius: var(--radius-md); background: var(--bg-glass-input); margin-bottom: 20px;">
         <div>

@@ -757,7 +757,12 @@ class AppController {
         plugins: {
           legend: {
             position: 'top',
-            labels: { color: textColor, font: { family: 'inherit', size: 12 } }
+            labels: {
+              color: textColor,
+              font: { family: 'inherit', size: window.innerWidth < 480 ? 10 : 12 },
+              boxWidth: window.innerWidth < 480 ? 10 : 16,
+              padding: window.innerWidth < 480 ? 6 : 12
+            }
           },
           tooltip: {
             callbacks: {
@@ -768,12 +773,16 @@ class AppController {
         scales: {
           x: {
             grid: { color: gridColor },
-            ticks: { color: textColor }
+            ticks: {
+              color: textColor,
+              font: { size: window.innerWidth < 480 ? 9 : 11 }
+            }
           },
           y: {
             grid: { color: gridColor },
             ticks: {
               color: textColor,
+              font: { size: window.innerWidth < 480 ? 9 : 11 },
               callback: (val) => 'R$ ' + val
             }
           }
@@ -1025,31 +1034,35 @@ class AppController {
 
       return `
         <div class="cart-item-card ${isOverStock ? 'has-error' : ''}">
-          <div class="cart-item-details">
-            <h4>${this.escapeHtml(item.name)}</h4>
-            <div class="cart-item-meta">
-              <span>SKU: ${item.sku}</span>
-              <span>Disponível: <strong style="color: ${item.currentStock < item.quantity && this.posMode === 'SAIDA' ? 'var(--danger)' : 'var(--text-secondary)'};">${item.currentStock} ${item.unit}</strong></span>
+          <div class="cart-item-header-row">
+            <div class="cart-item-details">
+              <h4>${this.escapeHtml(item.name)}</h4>
+              <div class="cart-item-meta">
+                <span>SKU: ${item.sku}</span>
+                <span>Disp: <strong style="color: ${item.currentStock < item.quantity && this.posMode === 'SAIDA' ? 'var(--danger)' : 'var(--text-secondary)'};">${item.currentStock} ${item.unit}</strong></span>
+              </div>
+              ${isOverStock ? '<div style="color: var(--danger); font-size: 0.72rem; font-weight: 700; margin-top: 3px;">Quantidade maior que o estoque!</div>' : ''}
             </div>
-            ${isOverStock ? '<div style="color: var(--danger); font-size: 0.72rem; font-weight: 700; margin-top: 3px;">Quantidade maior que o estoque disponível!</div>' : ''}
+
+            <button type="button" class="btn-remove-item" onclick="app.removeCartItem(${idx})" title="Remover item">
+              <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+            </button>
           </div>
 
-          <div class="cart-item-qty-control">
-            <button type="button" class="qty-btn" onclick="app.updateCartItemQty(${idx}, ${item.quantity - 1})">-</button>
-            <input type="number" min="1" class="qty-input" value="${item.quantity}" onchange="app.updateCartItemQty(${idx}, this.value)">
-            <button type="button" class="qty-btn" onclick="app.updateCartItemQty(${idx}, ${item.quantity + 1})">+</button>
-          </div>
+          <div class="cart-item-controls-row">
+            <div class="cart-item-qty-control">
+              <button type="button" class="qty-btn" onclick="app.updateCartItemQty(${idx}, ${item.quantity - 1})">-</button>
+              <input type="number" min="1" class="qty-input" value="${item.quantity}" onchange="app.updateCartItemQty(${idx}, this.value)">
+              <button type="button" class="qty-btn" onclick="app.updateCartItemQty(${idx}, ${item.quantity + 1})">+</button>
+            </div>
 
-          <div class="cart-item-price-col">
-            <div class="cart-item-subtotal">${this.formatCurrency(item.subtotal)}</div>
-            <div style="font-size: 0.75rem;">
-              Unit: R$ <input type="number" step="0.01" min="0" class="cart-item-unitprice-input" value="${item.unitPrice.toFixed(2)}" onchange="app.updateCartItemUnitPrice(${idx}, this.value)">
+            <div class="cart-item-price-col">
+              <div class="cart-item-subtotal">${this.formatCurrency(item.subtotal)}</div>
+              <div class="cart-item-unit-row">
+                Unit: R$ <input type="number" step="0.01" min="0" class="cart-item-unitprice-input" value="${item.unitPrice.toFixed(2)}" onchange="app.updateCartItemUnitPrice(${idx}, this.value)">
+              </div>
             </div>
           </div>
-
-          <button type="button" class="btn-remove-item" onclick="app.removeCartItem(${idx})" title="Remover item">
-            <i data-lucide="x" style="width: 18px; height: 18px;"></i>
-          </button>
         </div>
       `;
     }).join('');
@@ -1403,18 +1416,18 @@ class AppController {
             <div>Estoque: <strong>${prod.quantity || 0} ${prod.unit}</strong></div>
           </div>
 
-          <div style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
+          <div class="prod-card-actions-grid">
             <button class="btn btn-secondary btn-sm" onclick="app.openLabelModal('${prod.id}')">
-              <i data-lucide="qr-code" style="width: 14px; height: 14px;"></i> Etiqueta
+              <i data-lucide="qr-code" style="width: 16px; height: 16px;"></i> Etiqueta
             </button>
             <button class="btn btn-secondary btn-sm" onclick="app.openAdjustModal('${prod.id}')">
-              <i data-lucide="sliders-horizontal" style="width: 14px; height: 14px;"></i> Ajustar
+              <i data-lucide="sliders-horizontal" style="width: 16px; height: 16px;"></i> Ajustar
             </button>
             <button class="btn btn-secondary btn-sm" onclick="app.openProductModal('${prod.id}')">
-              <i data-lucide="edit" style="width: 14px; height: 14px;"></i> Editar
+              <i data-lucide="edit" style="width: 16px; height: 16px;"></i> Editar
             </button>
             <button class="btn btn-danger btn-sm" onclick="app.deleteProductPrompt('${prod.id}')">
-              <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+              <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i> Excluir
             </button>
           </div>
         </div>
@@ -1829,14 +1842,32 @@ class AppController {
     }
 
     const tbody = document.getElementById('movDetailItemsBody');
-    tbody.innerHTML = (mov.items || []).map(i => `
-      <tr>
-        <td><strong>${this.escapeHtml(i.name)}</strong> <br><small style="color:var(--text-muted);">${i.sku}</small></td>
-        <td style="text-align: center;">${i.quantity} ${i.unit}</td>
-        <td style="text-align: right;">${this.formatCurrency(i.unitPrice)}</td>
-        <td style="text-align: right; font-weight: 700;">${this.formatCurrency(i.subtotal)}</td>
-      </tr>
-    `).join('');
+    if (tbody) {
+      tbody.innerHTML = (mov.items || []).map(i => `
+        <tr>
+          <td><strong>${this.escapeHtml(i.name)}</strong> <br><small style="color:var(--text-muted);">${i.sku}</small></td>
+          <td style="text-align: center;">${i.quantity} ${i.unit}</td>
+          <td style="text-align: right;">${this.formatCurrency(i.unitPrice)}</td>
+          <td style="text-align: right; font-weight: 700;">${this.formatCurrency(i.subtotal)}</td>
+        </tr>
+      `).join('');
+    }
+
+    const mobileList = document.getElementById('movDetailItemsMobile');
+    if (mobileList) {
+      mobileList.innerHTML = (mov.items || []).map(i => `
+        <div class="mov-detail-item-card">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+            <div style="font-weight: 700; font-size: 0.90rem; color: var(--text-primary); line-height: 1.2;">${this.escapeHtml(i.name)}</div>
+            <span class="badge badge-secondary" style="font-size: 0.70rem; margin-left: 6px;">${i.sku}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; color: var(--text-secondary);">
+            <span>${i.quantity} ${i.unit} &times; ${this.formatCurrency(i.unitPrice)}</span>
+            <strong style="color: var(--primary); font-size: 0.92rem;">${this.formatCurrency(i.subtotal)}</strong>
+          </div>
+        </div>
+      `).join('');
+    }
 
     document.getElementById('movDetailDiscount').textContent = mov.discount ? `- ${this.formatCurrency(mov.discount)}` : 'R$ 0,00';
     document.getElementById('movDetailTotal').textContent = this.formatCurrency(mov.total);
