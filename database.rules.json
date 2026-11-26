@@ -1,0 +1,25 @@
+{
+  "rules": {
+    "stores": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "products": {
+          ".indexOn": ["sku", "category", "createdAt"],
+          "$productId": {
+            ".validate": "newData.hasChildren(['name', 'sku']) && newData.child('sku').isString() && newData.child('name').isString()"
+          }
+        },
+        "movements": {
+          ".indexOn": ["date", "type", "status"],
+          "$movementId": {
+            ".validate": "newData.hasChildren(['type', 'items', 'total', 'date']) && newData.child('total').isNumber()"
+          }
+        },
+        "settings": {
+          ".validate": "true"
+        }
+      }
+    }
+  }
+}
