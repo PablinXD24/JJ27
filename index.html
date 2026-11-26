@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>OmniStock & Caixa - Controle de Entrada e Saída (V2.0)</title>
+  
+  <!-- Estilos e Design System Liquid Glass -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- JsBarcode CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+  <!-- Html5Qrcode Scanner CDN -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- MODAL 1: AUTENTICAÇÃO FIREBASE (LOGIN / REGISTRO / GOOGLE) -->
+  <div class="modal-overlay" id="authModal">
+    <div class="modal-card" style="max-width: 440px;">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <div class="brand-logo-icon" style="margin: 0 auto 14px; width: 54px; height: 54px; border-radius: 16px;">
+          <i data-lucide="store" style="width: 28px; height: 28px;"></i>
+        </div>
+        <h3 style="font-size: 1.35rem; margin-bottom: 4px;">OmniStock & Caixa</h3>
+        <p style="color: var(--text-muted); font-size: 0.85rem;">Controle de Estoque e PDV em Tempo Real</p>
+      </div>
+
+      <!-- Abas Entrar / Criar Conta -->
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab-btn active" id="btnTabLogin" onclick="app.switchAuthTab('login')">Entrar</button>
+        <button type="button" class="auth-tab-btn" id="btnTabRegister" onclick="app.switchAuthTab('register')">Criar Conta</button>
+      </div>
+
+      <!-- Botão Login com Google -->
+      <button type="button" class="btn-google" onclick="app.handleGoogleLogin()">
+        <svg width="20" height="20" viewBox="0 0 48 48">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        Continuar com o Google
+      </button>
+
+      <div class="auth-divider">ou com e-mail e senha</div>
+
+      <!-- Formulário de Login -->
+      <form id="loginForm" onsubmit="app.handleEmailLogin(event)">
+        <div class="form-group">
+          <label for="loginEmail">E-mail</label>
+          <input type="email" class="input-glass" id="loginEmail" required placeholder="seu@email.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Senha</label>
+          <input type="password" class="input-glass" id="loginPassword" required placeholder="Sua senha" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary" id="btnLoginSubmit" style="width: 100%; margin-top: 6px;">
+          <i data-lucide="log-in"></i> Entrar no Sistema
+        </button>
+      </form>
+
+      <!-- Formulário de Registro -->
+      <form id="registerForm" style="display: none;" onsubmit="app.handleEmailRegister(event)">
+        <div class="form-group">
+          <label for="registerName">Nome da Loja ou Operador</label>
+          <input type="text" class="input-glass" id="registerName" required placeholder="Ex: Boutique Silva ou Carlos" autocomplete="name">
+        </div>
+        <div class="form-group">
+          <label for="registerEmail">E-mail</label>
+          <input type="email" class="input-glass" id="registerEmail" required placeholder="seu@email.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label for="registerPassword">Criar Senha (Mínimo 6 dígitos)</label>
+          <input type="password" class="input-glass" id="registerPassword" required minlength="6" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-success" id="btnRegisterSubmit" style="width: 100%; margin-top: 6px;">
+          <i data-lucide="user-plus"></i> Criar Conta & Começar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CONTAINER PRINCIPAL DA APLICAÇÃO -->
+  <div class="app-container">
+
+    <!-- DESKTOP SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand-section">
+        <div class="brand-logo-icon">
+          <i data-lucide="layers" style="width: 24px; height: 24px;"></i>
+        </div>
+        <div class="brand-info">
+          <h2>OmniStock V2.0</h2>
+          <span>Nuvem em Tempo Real</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <a class="nav-link active" data-tab="dashboard" onclick="app.switchTab('dashboard')">
+          <i data-lucide="layout-dashboard"></i>
+          <span>1. Dashboard</span>
+        </a>
+        <a class="nav-link" data-tab="pos" onclick="app.switchTab('pos')">
+          <i data-lucide="arrow-left-right"></i>
+          <span>2. Nova Movimentação</span>
+        </a>
+        <a class="nav-link" data-tab="products" onclick="app.switchTab('products')">
+          <i data-lucide="package"></i>
+          <span>3. Produtos & Estoque</span>
+        </a>
+        <a class="nav-link" data-tab="history" onclick="app.switchTab('history')">
+          <i data-lucide="file-text"></i>
+          <span>4. Histórico & Relatórios</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="operator-card">
+          <div class="operator-avatar" id="sidebarOpAvatar">OP</div>
+          <div class="operator-details">
+            <div class="operator-name" id="sidebarOpName">Carregando...</div>
+            <div class="operator-role" id="sidebarOpRole">Conectando...</div>
+          </div>
+          <button class="btn-switch-op" title="Encerrar Sessão (Logout)" onclick="app.logout()">
+            <i data-lucide="log-out" style="width: 18px; height: 18px;"></i>
+          </button>
+        </div>
+
+        <div class="theme-toggle-row">
+          <span>Tema</span>
+          <button class="theme-btn" id="themeToggleBtn" onclick="app.toggleTheme()">
+            <i data-lucide="sun" id="themeIcon"></i>
+            <span id="themeText">Claro</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MOBILE TOP HEADER -->
+    <header class="mobile-header">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="brand-logo-icon" style="width: 32px; height: 32px;">
+          <i data-lucide="layers" style="width: 18px; height: 18px;"></i>
+        </div>
+        <div>
+          <h3 style="font-size: 0.95rem; font-weight: 700;">OmniStock</h3>
+          <span style="font-size: 0.72rem; color: var(--text-muted);" id="mobileOpName">Carregando...</span>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button class="theme-btn" onclick="app.toggleTheme()" style="padding: 6px 10px;">
+          <i data-lucide="sun" id="mobileThemeIcon" style="width: 16px; height: 16px;"></i>
+        </button>
+        <button class="btn btn-secondary btn-icon" onclick="app.logout()" title="Logout">
+          <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL (MAIN WRAPPER) -->
+    <main class="main-wrapper">
+
+      <!-- ========================================================
+           ABA 1: DASHBOARD GERENCIAL
+           ======================================================== -->
+      <section class="view-section active" id="view-dashboard">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <h1>Dashboard Gerencial</h1>
+            <p>Visão geral de saídas, entradas, fluxo de caixa e reposição de estoque em tempo real.</p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <select class="select-glass" id="dashPeriodSelect" onchange="app.renderDashboard()" style="min-width: 160px;">
+              <option value="today">Hoje</option>
+              <option value="7days" selected>Últimos 7 dias</option>
+              <option value="month">Este Mês</option>
+              <option value="all">Todo o Período</option>
+            </select>
+            <button class="btn btn-secondary btn-icon" onclick="app.renderDashboard()" title="Atualizar">
+              <i data-lucide="refresh-cw"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Grid -->
+        <div class="dashboard-kpi-grid">
+          <div class="glass-panel kpi-card kpi-saidas">
+            <div class="kpi-content">
+              <div class="kpi-header">
+                <span class="kpi-label">Total de Saídas (Vendas)</span>
+                <div class="kpi-icon-badge"><i data-lucide="trending-up"></i></div>
+              </div>
+              <div class="kpi-value" id="kpiSaidasValor">R$ 0,00</div>
+              <div class="kpi-footer" id="kpiSaidasQtd">0 operações no período</div>
+            </div>
+          </div>
+
+          <div class="glass-panel kpi-card kpi-entradas">
+            <div class="kpi-content">
+              <div class="kpi-header">
+                <span class="kpi-label">Total de Entradas (Compras)</span>
+                <div class="kpi-icon-badge"><i data-lucide="trending-down"></i></div>
+              </div>
+              <div class="kpi-value" id="kpiEntradasValor">R$ 0,00</div>
+              <div class="kpi-footer" id="kpiEntradasQtd">0 operações no período</div>
+            </div>
+          </div>
+
+          <div class="glass-panel kpi-card kpi-saldo">
+            <div class="kpi-content">
+              <div class="kpi-header">
+                <span class="kpi-label">Saldo Líquido do Período</span>
+                <div class="kpi-icon-badge"><i data-lucide="wallet"></i></div>
+              </div>
+              <div class="kpi-value" id="kpiSaldoValor">R$ 0,00</div>
+              <div class="kpi-footer">Saídas - Entradas</div>
+            </div>
+          </div>
+
+          <div class="glass-panel kpi-card kpi-ticket">
+            <div class="kpi-content">
+              <div class="kpi-header">
+                <span class="kpi-label">Ticket Médio de Vendas</span>
+                <div class="kpi-icon-badge"><i data-lucide="receipt"></i></div>
+              </div>
+              <div class="kpi-value" id="kpiTicketValor">R$ 0,00</div>
+              <div class="kpi-footer">Por saída concluída</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Dashboard Split: Chart & Low Stock Alert -->
+        <div class="dashboard-main-grid">
+          <!-- Chart -->
+          <div class="glass-panel chart-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+              <div>
+                <h3 style="font-size: 1.1rem; font-weight: 700;">Entradas vs. Saídas (Dia a Dia)</h3>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">Comparativo diário dos últimos 7 dias</span>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="cashflowChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Reposição de Estoque -->
+          <div class="glass-panel low-stock-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <h3 style="font-size: 1.1rem; font-weight: 700;">Alerta de Reposição</h3>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">Produtos no limite ou zerados</span>
+              </div>
+              <span class="badge badge-warning" id="lowStockBadgeCount">0 itens</span>
+            </div>
+
+            <div class="low-stock-list" id="lowStockListContainer">
+              <!-- Renderizado via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Top 5 Produtos Mais Vendidos -->
+        <div class="glass-panel" style="padding: 24px;">
+          <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 4px;">Top 5 Produtos Mais Vendidos</h3>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">Itens com maior volume de saída no período selecionado</span>
+
+          <div class="top-products-grid" id="topProductsContainer">
+            <!-- Renderizado via JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           ABA 2: NOVA MOVIMENTAÇÃO (TERMINAL / BALCÃO)
+           ======================================================== -->
+      <section class="view-section" id="view-pos">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <h1>Terminal Operacional</h1>
+            <p>Registre saídas (vendas/baixas) e entradas (compras/reposições) com leitura de código de barras e QR Code.</p>
+          </div>
+        </div>
+
+        <!-- Seletor de Modo Grande com Destaque Visual -->
+        <div class="pos-mode-selector">
+          <button type="button" class="pos-mode-btn active-saida" id="btnModeSaida" onclick="app.setPosMode('SAIDA')">
+            <i data-lucide="arrow-up-right" style="width: 26px; height: 26px;"></i>
+            <span>MODO SAÍDA (Venda / Baixa)</span>
+          </button>
+          <button type="button" class="pos-mode-btn" id="btnModeEntrada" onclick="app.setPosMode('ENTRADA')">
+            <i data-lucide="arrow-down-left" style="width: 26px; height: 26px;"></i>
+            <span>MODO ENTRADA (Compra / Reposição)</span>
+          </button>
+        </div>
+
+        <!-- Layout do Terminal: Esquerda (Busca e Itens) & Direita (Resumo e Finalização) -->
+        <div class="pos-terminal-layout">
+          <!-- Esquerda: Adição de Itens -->
+          <div class="glass-panel pos-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <h3 style="font-size: 1.05rem; font-weight: 700;">Buscar & Adicionar Produtos</h3>
+              <!-- Botão em Destaque: Scanner de Câmera -->
+              <button type="button" class="btn btn-primary btn-sm" onclick="app.openScannerForPos()" style="gap: 6px;">
+                <i data-lucide="scan-line" style="width: 16px; height: 16px;"></i>
+                <span>Escanear Código</span>
+              </button>
+            </div>
+            
+            <div class="pos-search-box">
+              <i data-lucide="search" class="search-icon"></i>
+              <input type="text" class="input-glass" id="posProductSearch" placeholder="Digite nome ou código/SKU (Pressione Enter para adicionar)..." autocomplete="off" oninput="app.handlePosSearchInput(this.value)" onkeydown="app.handlePosSearchKeydown(event)">
+              
+              <!-- Dropdown de resultados -->
+              <div class="pos-search-results" id="posSearchResults"></div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin: 16px 0 10px;">
+              <h4 style="font-size: 0.9rem; font-weight: 600; color: var(--text-secondary);">Itens da Movimentação</h4>
+              <span id="posItemsCountBadge" class="badge badge-secondary">0 itens</span>
+            </div>
+
+            <!-- Lista de Itens no Carrinho -->
+            <div class="cart-items-container" id="posCartItemsList">
+              <div style="text-align: center; color: var(--text-muted); padding: 40px 10px;">
+                <i data-lucide="shopping-bag" style="width: 40px; height: 40px; opacity: 0.4; margin-bottom: 8px;"></i>
+                <p>Nenhum item adicionado ainda.</p>
+                <span style="font-size: 0.8rem;">Busque pelo nome/SKU ou clique em "Escanear Código" para bipar com a câmera.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Direita: Dados Complementares e Resumo -->
+          <div class="glass-panel pos-panel">
+            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 16px;">Dados da Operação</h3>
+
+            <!-- Campos Condicionais para Modo SAÍDA -->
+            <div id="posSaidaFields">
+              <div class="form-group">
+                <label for="posSaidaSubtype">Motivo da Saída:</label>
+                <select class="select-glass" id="posSaidaSubtype">
+                  <option value="Venda Balcão">Venda Balcão</option>
+                  <option value="Venda Online/Delivery">Venda Online/Delivery</option>
+                  <option value="Uso Interno">Uso Interno</option>
+                  <option value="Perda/Avaria">Perda / Avaria</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="posPaymentMethod">Forma de Pagamento:</label>
+                <select class="select-glass" id="posPaymentMethod">
+                  <option value="PIX">PIX</option>
+                  <option value="Cartão de Crédito">Cartão de Crédito</option>
+                  <option value="Cartão de Débito">Cartão de Débito</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                  <option value="Outro">Outro</option>
+                </select>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="posCustomer">Cliente (Nome / CPF / Tel):</label>
+                  <input type="text" class="input-glass" id="posCustomer" placeholder="Opcional">
+                </div>
+                <div class="form-group">
+                  <label for="posDiscount">Desconto (R$):</label>
+                  <input type="number" step="0.01" min="0" class="input-glass" id="posDiscount" value="0.00" oninput="app.updatePosTotals()">
+                </div>
+              </div>
+            </div>
+
+            <!-- Campos Condicionais para Modo ENTRADA -->
+            <div id="posEntradaFields" style="display: none;">
+              <div class="form-group">
+                <label for="posEntradaSubtype">Motivo da Entrada:</label>
+                <select class="select-glass" id="posEntradaSubtype">
+                  <option value="Compra de Fornecedor">Compra de Fornecedor</option>
+                  <option value="Devolução de Cliente">Devolução de Cliente</option>
+                  <option value="Bonificação">Bonificação</option>
+                </select>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="posSupplier">Fornecedor / Origem:</label>
+                  <input type="text" class="input-glass" id="posSupplier" placeholder="Ex: Distribuidora Silva">
+                </div>
+                <div class="form-group">
+                  <label for="posInvoice">Nº Nota Fiscal / Recibo:</label>
+                  <input type="text" class="input-glass" id="posInvoice" placeholder="Ex: NF-1294">
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-top: 10px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-primary); font-size: 0.85rem;">
+                  <input type="checkbox" id="posUpdateCostCheckbox" style="accent-color: var(--warning); width: 16px; height: 16px;">
+                  Atualizar preço de custo padrão dos produtos com os valores desta entrada
+                </label>
+              </div>
+            </div>
+
+            <!-- Totais e Finalização -->
+            <div class="pos-summary-totals">
+              <div class="pos-summary-row">
+                <span>Subtotal Itens:</span>
+                <span id="posSummarySubtotal">R$ 0,00</span>
+              </div>
+              <div class="pos-summary-row" id="posSummaryDiscountRow">
+                <span>Desconto Aplicado:</span>
+                <span id="posSummaryDiscount" style="color: var(--danger);">- R$ 0,00</span>
+              </div>
+              <div class="pos-summary-row total-row">
+                <span>Total a Cobrar:</span>
+                <span id="posSummaryTotal">R$ 0,00</span>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+              <button type="button" class="btn btn-secondary" onclick="app.clearPosCart()" style="flex: 1;">
+                <i data-lucide="trash-2"></i> Cancelar
+              </button>
+              <button type="button" class="btn btn-success" id="btnConfirmMovement" onclick="app.finishPosMovement()" style="flex: 2;">
+                <i data-lucide="check-circle-2"></i> Confirmar Saída
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           ABA 3: PRODUTOS & GESTÃO DE ESTOQUE
+           ======================================================== -->
+      <section class="view-section" id="view-products">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <h1>Produtos & Gestão de Estoque</h1>
+            <p>Gerencie catálogo, preços, estoque mínimo, gere etiquetas com código de barras/QR e realize ajustes manuais.</p>
+          </div>
+          <button class="btn btn-primary" onclick="app.openProductModal()">
+            <i data-lucide="plus-circle"></i> + Novo Produto
+          </button>
+        </div>
+
+        <!-- Resumo Rápido no Topo -->
+        <div class="products-top-metrics">
+          <div class="glass-panel mini-stat-card">
+            <div class="mini-stat-icon"><i data-lucide="boxes"></i></div>
+            <div class="mini-stat-info">
+              <h5>Total de Produtos</h5>
+              <h3 id="statTotalProducts">0</h3>
+            </div>
+          </div>
+
+          <div class="glass-panel mini-stat-card">
+            <div class="mini-stat-icon" style="color: var(--warning); background: rgba(245, 158, 11, 0.15);">
+              <i data-lucide="package-search"></i>
+            </div>
+            <div class="mini-stat-info">
+              <h5>Unidades em Estoque</h5>
+              <h3 id="statTotalUnits">0</h3>
+            </div>
+          </div>
+
+          <div class="glass-panel mini-stat-card">
+            <div class="mini-stat-icon" style="color: var(--success); background: rgba(16, 185, 129, 0.15);">
+              <i data-lucide="dollar-sign"></i>
+            </div>
+            <div class="mini-stat-info">
+              <h5>Valor em Mercadorias (Custo)</h5>
+              <h3 id="statTotalInventoryCost">R$ 0,00</h3>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Busca Inteligente & Filtros Rápidos -->
+        <div class="glass-panel" style="padding: 16px 20px; margin-bottom: 20px;">
+          <div class="products-filter-bar" style="margin-bottom: 0;">
+            <div style="flex: 1; min-width: 240px; position: relative;">
+              <input type="text" class="input-glass" id="productsSearchInput" placeholder="Buscar por Nome, SKU ou Categoria..." oninput="app.filterProductsList()">
+            </div>
+            
+            <div class="filter-chips">
+              <button class="filter-chip active" data-filter="all" onclick="app.setProductFilterChip('all')">Todos</button>
+              <button class="filter-chip" data-filter="low" onclick="app.setProductFilterChip('low')">Estoque Baixo</button>
+              <button class="filter-chip" data-filter="zero" onclick="app.setProductFilterChip('zero')">Sem Estoque</button>
+            </div>
+
+            <div style="min-width: 170px;">
+              <select class="select-glass" id="productCategoryFilter" onchange="app.filterProductsList()">
+                <option value="all">Todas Categorias</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabela Responsiva de Produtos (Desktop) -->
+        <div class="glass-panel table-responsive" id="productsTableWrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Código/SKU</th>
+                <th>Nome do Produto</th>
+                <th>Categoria</th>
+                <th>Custo (R$)</th>
+                <th>Venda (R$)</th>
+                <th>Margem (%)</th>
+                <th>Qtd Atual</th>
+                <th>Status</th>
+                <th style="text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody">
+              <!-- Renderizado via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Cards Compactos de Produtos (Mobile) -->
+        <div class="products-cards-mobile" id="productsCardsMobileContainer">
+          <!-- Renderizado via JS -->
+        </div>
+      </section>
+
+      <!-- ========================================================
+           ABA 4: HISTÓRICO & RELATÓRIOS
+           ======================================================== -->
+      <section class="view-section" id="view-history">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <h1>Histórico & Relatórios</h1>
+            <p>Auditoria completa de todas as movimentações, estornos de lançamentos e backups em nuvem.</p>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn btn-secondary" onclick="app.exportHistoryCsv()">
+              <i data-lucide="download"></i> Exportar CSV
+            </button>
+            <button class="btn btn-secondary" onclick="app.downloadBackupJson()">
+              <i data-lucide="database"></i> Backup de Dados
+            </button>
+            <label class="btn btn-secondary" style="margin-bottom: 0; cursor: pointer;">
+              <i data-lucide="upload"></i> Restaurar Backup
+              <input type="file" id="backupFileInput" accept=".json" style="display: none;" onchange="app.uploadBackupJson(event)">
+            </label>
+          </div>
+        </div>
+
+        <!-- Painel de Filtros Combináveis -->
+        <div class="glass-panel history-filter-panel">
+          <div class="history-filter-grid">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Busca Textual:</label>
+              <input type="text" class="input-glass" id="histSearchInput" placeholder="ID, Cliente, Fornecedor ou Item..." oninput="app.filterHistoryList()">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Tipo de Operação:</label>
+              <select class="select-glass" id="histTypeSelect" onchange="app.filterHistoryList()">
+                <option value="Todos">Todos os Tipos</option>
+                <option value="Saídas">Apenas Saídas</option>
+                <option value="Entradas">Apenas Entradas</option>
+                <option value="Ajustes">Apenas Ajustes</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Data Inicial:</label>
+              <input type="date" class="input-glass" id="histStartDate" onchange="app.filterHistoryList()">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Data Final:</label>
+              <input type="date" class="input-glass" id="histEndDate" onchange="app.filterHistoryList()">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Pagamento:</label>
+              <select class="select-glass" id="histPaymentSelect" onchange="app.filterHistoryList()">
+                <option value="Todos">Todos</option>
+                <option value="PIX">PIX</option>
+                <option value="Cartão de Crédito">Cartão de Crédito</option>
+                <option value="Cartão de Débito">Cartão de Débito</option>
+                <option value="Dinheiro">Dinheiro</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabela Cronológica de Movimentações -->
+        <div class="glass-panel table-responsive" id="historyTableWrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Data/Hora</th>
+                <th>ID</th>
+                <th>Tipo</th>
+                <th>Subtipo</th>
+                <th>Itens</th>
+                <th>Valor Total</th>
+                <th>Operador</th>
+                <th>Status</th>
+                <th style="text-align: right;">Detalhes</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody">
+              <!-- Renderizado via JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <nav class="mobile-bottom-nav">
+      <a class="mobile-nav-item active" data-tab="dashboard" onclick="app.switchTab('dashboard')">
+        <i data-lucide="layout-dashboard"></i>
+        <span>Dashboard</span>
+      </a>
+      <a class="mobile-nav-item" data-tab="pos" onclick="app.switchTab('pos')">
+        <i data-lucide="arrow-left-right"></i>
+        <span>Terminal</span>
+      </a>
+      <a class="mobile-nav-item" data-tab="products" onclick="app.switchTab('products')">
+        <i data-lucide="package"></i>
+        <span>Estoque</span>
+      </a>
+      <a class="mobile-nav-item" data-tab="history" onclick="app.switchTab('history')">
+        <i data-lucide="file-text"></i>
+        <span>Histórico</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <!-- ========================================================
+       MODAL 2: CADASTRO E EDIÇÃO DE PRODUTO
+       ======================================================== -->
+  <div class="modal-overlay" id="productModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="productModalTitle">Cadastrar Novo Produto</h3>
+        <button class="modal-close-btn" onclick="app.closeProductModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <form id="productForm" onsubmit="app.saveProductForm(event)">
+        <input type="hidden" id="prodFormId">
+
+        <div class="form-group">
+          <label for="prodFormName">Nome do Produto *</label>
+          <input type="text" class="input-glass" id="prodFormName" required placeholder="Ex: Camiseta Básica Algodão">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="prodFormSku">Código / SKU / Código de Barras *</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="text" class="input-glass" id="prodFormSku" required placeholder="SKU-XXXX ou Bip">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="app.openScannerForSku()" title="Escanear código de barras de fábrica com a câmera">
+                <i data-lucide="camera" style="width: 14px; height: 14px;"></i> Escanear
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="app.generateRandomSku()" title="Gerar SKU aleatório">Gerar</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="prodFormCategory">Categoria *</label>
+            <input type="text" list="categoryDatalist" class="input-glass" id="prodFormCategory" required placeholder="Ex: Vestuário">
+            <datalist id="categoryDatalist"></datalist>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="prodFormUnit">Unidade de Medida *</label>
+            <select class="select-glass" id="prodFormUnit" required>
+              <option value="un">un (Unidade)</option>
+              <option value="kg">kg (Quilograma)</option>
+              <option value="cx">cx (Caixa)</option>
+              <option value="par">par (Par)</option>
+              <option value="lt">lt (Litro)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="prodFormMinStock">Estoque Mínimo para Alerta *</label>
+            <input type="number" min="0" class="input-glass" id="prodFormMinStock" required value="5">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="prodFormCost">Preço de Custo (R$) *</label>
+            <input type="number" step="0.01" min="0" class="input-glass" id="prodFormCost" required value="0.00" oninput="app.calculateMarginPreview()">
+          </div>
+          <div class="form-group">
+            <label for="prodFormSale">Preço de Venda (R$) *</label>
+            <input type="number" step="0.01" min="0" class="input-glass" id="prodFormSale" required value="0.00" oninput="app.calculateMarginPreview()">
+          </div>
+        </div>
+
+        <!-- Preview de Lucro Unitário e Margem em Tempo Real -->
+        <div style="padding: 12px 16px; border-radius: var(--radius-md); background: var(--bg-glass-input); border: 1px solid var(--border-glass); margin-bottom: 16px; display: flex; justify-content: space-between;">
+          <div>
+            <span style="font-size: 0.78rem; color: var(--text-muted);">Lucro Unitário:</span>
+            <div id="modalPreviewProfit" style="font-size: 1rem; font-weight: 700; color: var(--success);">R$ 0,00</div>
+          </div>
+          <div style="text-align: right;">
+            <span style="font-size: 0.78rem; color: var(--text-muted);">Margem de Lucro:</span>
+            <div id="modalPreviewMargin" style="font-size: 1rem; font-weight: 700; color: var(--primary);">0.0%</div>
+          </div>
+        </div>
+
+        <!-- Campo de Estoque Inicial (Apenas na criação) -->
+        <div class="form-group" id="prodFormInitialStockWrap">
+          <label for="prodFormInitialQty">Estoque Inicial (Unidades):</label>
+          <input type="number" min="0" class="input-glass" id="prodFormInitialQty" value="0">
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+          <div id="modalBtnLabelWrap" style="display: none;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="app.openLabelModalFromProductForm()">
+              <i data-lucide="qr-code"></i> Etiqueta QR
+            </button>
+          </div>
+          <div style="display: flex; gap: 10px; margin-left: auto;">
+            <button type="button" class="btn btn-secondary" onclick="app.closeProductModal()">Cancelar</button>
+            <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Salvar Produto</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       MODAL 3: SCANNER DE CÓDIGO DE BARRAS & QR CODE (CÂMERA)
+       ======================================================== -->
+  <div class="modal-overlay" id="scannerModal">
+    <div class="modal-card" style="max-width: 480px; text-align: center;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <i data-lucide="scan-line" style="color: var(--primary);"></i>
+          <h3 id="scannerModalTitle">Scanner de Código</h3>
+        </div>
+        <button class="modal-close-btn" onclick="app.stopScanner()"><i data-lucide="x"></i></button>
+      </div>
+
+      <!-- Seletor de Modo: Leitura Contínua vs Leitura Única -->
+      <div class="scanner-mode-toggle" id="scannerModeToggleWrap">
+        <button type="button" class="filter-chip active" id="btnScanContinuous" onclick="app.setScannerContinuous(true)">
+          Leitura Contínua (Bipar Vários)
+        </button>
+        <button type="button" class="filter-chip" id="btnScanSingle" onclick="app.setScannerContinuous(false)">
+          Leitura Única
+        </button>
+      </div>
+
+      <!-- Viewport da Câmera -->
+      <div class="scanner-viewport-wrap">
+        <div id="scannerReader"></div>
+        <div class="scanner-overlay-laser"></div>
+      </div>
+
+      <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 14px;" id="scannerStatusText">
+        Aponte a câmera para o código de barras ou QR Code do produto.
+      </p>
+
+      <div style="display: flex; gap: 10px; justify-content: center;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="app.switchScannerCamera()">
+          <i data-lucide="refresh-cw"></i> Alternar Câmera
+        </button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="app.stopScanner()">
+          <i data-lucide="square"></i> Parar Câmera
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       MODAL 4: ETIQUETA COM QR CODE & CÓDIGO DE BARRAS
+       ======================================================== -->
+  <div class="modal-overlay" id="labelModal">
+    <div class="modal-card" style="max-width: 420px;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <i data-lucide="tag" style="color: var(--primary);"></i>
+          <h3>Etiqueta do Produto</h3>
+        </div>
+        <button class="modal-close-btn" onclick="app.closeLabelModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <!-- Preview Físico da Etiqueta (Pronto para Impressão) -->
+      <div class="label-preview-card" id="printable-label">
+        <div class="label-store-title">OMNISTOCK VAREJO</div>
+        <div class="label-product-name" id="lblProductName">Nome do Produto</div>
+
+        <div class="label-codes-grid">
+          <div class="label-qr-wrap" id="lblQrContainer"></div>
+          <div class="label-barcode-wrap">
+            <svg id="lblBarcodeSvg"></svg>
+          </div>
+        </div>
+
+        <div class="label-price-tag" id="lblProductPrice">R$ 0,00</div>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button type="button" class="btn btn-primary" onclick="window.print()" style="flex: 1;">
+          <i data-lucide="printer"></i> Imprimir Etiqueta
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="app.closeLabelModal()" style="flex: 1;">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       MODAL 5: AJUSTE MANUAL DE ESTOQUE (BALANÇO)
+       ======================================================== -->
+  <div class="modal-overlay" id="adjustStockModal">
+    <div class="modal-card" style="max-width: 460px;">
+      <div class="modal-header">
+        <h3>Ajuste Manual de Estoque</h3>
+        <button class="modal-close-btn" onclick="app.closeAdjustModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <h4 id="adjustProdName" style="font-size: 1rem; font-weight: 700;">Produto</h4>
+        <span id="adjustProdSku" style="font-size: 0.8rem; color: var(--text-muted);">SKU: 000</span>
+      </div>
+
+      <div class="form-row" style="margin-bottom: 16px;">
+        <div class="form-group">
+          <label>Estoque Atual:</label>
+          <input type="text" class="input-glass" id="adjustCurrentQty" disabled style="opacity: 0.8;">
+        </div>
+        <div class="form-group">
+          <label for="adjustNewQty">Nova Quantidade Real *</label>
+          <input type="number" min="0" class="input-glass" id="adjustNewQty" required oninput="app.calculateAdjustDiff()">
+        </div>
+      </div>
+
+      <div style="padding: 10px 14px; border-radius: var(--radius-md); background: var(--bg-glass-input); margin-bottom: 16px; font-size: 0.85rem;">
+        Impacto no Estoque: <strong id="adjustDiffDisplay" style="color: var(--primary);">0 un</strong>
+      </div>
+
+      <div class="form-group">
+        <label for="adjustReason">Motivo Obrigatório do Ajuste *</label>
+        <textarea class="input-glass" id="adjustReason" rows="3" required placeholder="Ex: Quebra acidental no depósito, contagem de balanço mensal, etc."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="btn btn-secondary" onclick="app.closeAdjustModal()">Cancelar</button>
+        <button type="button" class="btn btn-warning" onclick="app.submitStockAdjustment()">
+          <i data-lucide="check"></i> Confirmar Ajuste
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       MODAL 6: RECIBO / MOVIMENTAÇÃO CONCLUÍDA
+       ======================================================== -->
+  <div class="modal-overlay" id="receiptModal">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="width: 28px; height: 28px; border-radius: 50%; background: rgba(16, 185, 129, 0.2); color: var(--success); display: flex; align-items: center; justify-content: center;">
+            <i data-lucide="check" style="width: 16px; height: 16px;"></i>
+          </div>
+          <h3>Movimentação Concluída</h3>
+        </div>
+        <button class="modal-close-btn" onclick="app.closeReceiptModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <!-- Recibo Térmico (Printable 80mm) -->
+      <div class="receipt-box" id="printable-receipt">
+        <div class="receipt-header">
+          <h2>OMNISTOCK VAREJO</h2>
+          <div>Controle de Estoque & Balcão</div>
+          <div id="recStoreDate">2026-11-26 14:00</div>
+          <div id="recMovId" style="font-weight: bold; margin-top: 4px;">ID: SAI-000000</div>
+        </div>
+
+        <div class="receipt-divider"></div>
+
+        <div style="font-size: 11px; margin-bottom: 6px;">
+          <div><strong>OPERAÇÃO:</strong> <span id="recTypeSubtype">SAÍDA - VENDA BALCÃO</span></div>
+          <div><strong>OPERADOR:</strong> <span id="recOperator">Carlos</span></div>
+          <div id="recCustomerRow"><strong>CLIENTE:</strong> <span id="recCustomer">Consumidor</span></div>
+          <div id="recSupplierRow" style="display: none;"><strong>FORNECEDOR:</strong> <span id="recSupplier">-</span></div>
+          <div id="recInvoiceRow" style="display: none;"><strong>NF/DOC:</strong> <span id="recInvoice">-</span></div>
+        </div>
+
+        <div class="receipt-divider"></div>
+
+        <div style="font-weight: bold; font-size: 11px; display: flex; justify-content: space-between; margin-bottom: 6px;">
+          <span>ITEM / QTD x UNIT</span>
+          <span>TOTAL</span>
+        </div>
+
+        <div id="recItemsList"></div>
+
+        <div class="receipt-divider"></div>
+
+        <div class="receipt-item-row" id="recDiscountRow">
+          <span>DESCONTO:</span>
+          <span id="recDiscount">R$ 0,00</span>
+        </div>
+        <div class="receipt-item-row" style="font-size: 15px; font-weight: bold; margin-top: 4px;">
+          <span>TOTAL:</span>
+          <span id="recTotal">R$ 0,00</span>
+        </div>
+        <div class="receipt-item-row" style="font-size: 11px; margin-top: 4px;">
+          <span>PAGAMENTO:</span>
+          <span id="recPayment">PIX</span>
+        </div>
+
+        <div class="receipt-divider"></div>
+        <div style="text-align: center; font-size: 10px; line-height: 1.4;">
+          Obrigado pela preferência!<br>
+          OmniStock Cloud Solutions<br>
+          <strong style="display: inline-block; margin-top: 4px;">Documento sem valor fiscal - Controle Interno</strong>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 10px;">
+        <button class="btn btn-secondary" onclick="window.print()" style="flex: 1;">
+          <i data-lucide="printer"></i> Imprimir Comprovante
+        </button>
+        <button class="btn btn-primary" onclick="app.closeReceiptModal()" style="flex: 1;">
+          <i data-lucide="plus"></i> Nova Movimentação
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       MODAL 7: DETALHES DA MOVIMENTAÇÃO & ESTORNO
+       ======================================================== -->
+  <div class="modal-overlay" id="movementDetailModal">
+    <div class="modal-card" style="max-width: 620px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="movDetailId">Movimentação #000000</h3>
+          <span id="movDetailDate" style="font-size: 0.8rem; color: var(--text-muted);">Data e Hora</span>
+        </div>
+        <button class="modal-close-btn" onclick="app.closeDetailModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+        <div class="glass-panel" style="padding: 12px;">
+          <span style="font-size: 0.75rem; color: var(--text-muted);">Tipo / Subtipo:</span>
+          <div id="movDetailType" style="font-weight: 600; margin-top: 2px;">Saída - Venda</div>
+        </div>
+        <div class="glass-panel" style="padding: 12px;">
+          <span style="font-size: 0.75rem; color: var(--text-muted);">Operador Responsável:</span>
+          <div id="movDetailOperator" style="font-weight: 600; margin-top: 2px;">Carlos</div>
+        </div>
+        <div class="glass-panel" style="padding: 12px;">
+          <span style="font-size: 0.75rem; color: var(--text-muted);">Forma de Pagamento:</span>
+          <div id="movDetailPayment" style="font-weight: 600; margin-top: 2px;">PIX</div>
+        </div>
+        <div class="glass-panel" style="padding: 12px;">
+          <span style="font-size: 0.75rem; color: var(--text-muted);">Status da Operação:</span>
+          <div id="movDetailStatus" style="font-weight: 600; margin-top: 2px;">Concluída</div>
+        </div>
+      </div>
+
+      <div id="movDetailNotesWrap" style="margin-bottom: 16px; font-size: 0.85rem; color: var(--text-secondary); background: var(--bg-glass-input); padding: 10px 14px; border-radius: var(--radius-md);">
+        <strong>Observações / Motivo:</strong> <span id="movDetailNotes">-</span>
+      </div>
+
+      <h4 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 10px;">Itens da Operação:</h4>
+      <div class="glass-panel" style="padding: 0; overflow: hidden; margin-bottom: 16px;">
+        <table class="data-table" style="font-size: 0.82rem;">
+          <thead>
+            <tr>
+              <th>SKU / Produto</th>
+              <th style="text-align: center;">Qtd</th>
+              <th style="text-align: right;">Unitário</th>
+              <th style="text-align: right;">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody id="movDetailItemsBody"></tbody>
+        </table>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-radius: var(--radius-md); background: var(--bg-glass-input); margin-bottom: 20px;">
+        <div>
+          <span style="font-size: 0.78rem; color: var(--text-muted);">Desconto:</span>
+          <strong id="movDetailDiscount" style="color: var(--danger);">R$ 0,00</strong>
+        </div>
+        <div style="text-align: right;">
+          <span style="font-size: 0.78rem; color: var(--text-muted);">Total da Movimentação:</span>
+          <div id="movDetailTotal" style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary);">R$ 0,00</div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <button type="button" class="btn btn-danger" id="btnEstornarMov" onclick="app.promptEstorno()">
+          <i data-lucide="rotate-ccw"></i> Estornar Movimentação
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="app.closeDetailModal()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts: Módulos Firebase e Aplicação -->
+  <script type="module" src="js/data-service.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
