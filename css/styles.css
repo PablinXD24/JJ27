@@ -98,22 +98,13 @@ body.light-theme {
   padding: 0;
 }
 
-html, body {
+html {
+  box-sizing: border-box;
   width: 100%;
-  max-width: 100%;
+  min-height: 100%;
   overflow-x: hidden;
+  overflow-y: auto;
   -webkit-text-size-adjust: 100%;
-  -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: contain;
-}
-
-button, a, .filter-chip, .pos-mode-btn {
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-
-button:active, .filter-chip:active, .pos-mode-btn:active, .mobile-nav-item:active {
-  transform: scale(0.97);
 }
 
 body {
@@ -122,9 +113,24 @@ body {
   background-image: var(--bg-gradient);
   background-attachment: fixed;
   color: var(--text-primary);
+  width: 100%;
+  min-height: 100dvh;
   min-height: 100vh;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, a, .filter-chip, .pos-mode-btn, .mobile-nav-item {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button:active, .filter-chip:active, .pos-mode-btn:active, .mobile-nav-item:active {
+  transform: scale(0.97);
 }
 
 /* Lucide Icons Sizing Global */
@@ -162,10 +168,12 @@ i[data-lucide], svg.lucide {
 /* App Container Layout */
 .app-container {
   display: flex;
+  min-height: 100dvh;
   min-height: 100vh;
   width: 100%;
   max-width: 100vw;
   overflow-x: hidden;
+  overflow-y: visible;
 }
 
 /* ==========================================================================
@@ -211,40 +219,7 @@ i[data-lucide], svg.lucide {
   50% { transform: scale(1.4); opacity: 0.55; }
 }
 
-/* ==========================================================================
-   BOTÃO DE INSTALAÇÃO WEBAPP (PWA) & ELEMENTOS MOBILE NATIVOS
-   ========================================================================== */
-.btn-pwa-install {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: linear-gradient(135deg, var(--primary), var(--purple));
-  color: #fff;
-  border: none;
-  border-radius: var(--radius-full);
-  padding: 6px 12px;
-  font-size: 0.76rem;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 2px 10px var(--primary-glow);
-  transition: all var(--transition-fast);
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-  white-space: nowrap;
-}
-
-.btn-pwa-install:hover {
-  filter: brightness(1.1);
-  transform: translateY(-1px);
-}
-
-.btn-pwa-install:active {
-  transform: scale(0.96) !important;
-}
-
-/* Handle / Pegador de Folha para Modais (Estilo Bottom Sheet) */
+/* Handle / Pegador de Folha para Modais no Mobile (Estilo Bottom Sheet) */
 .modal-sheet-handle {
   display: none;
 }
@@ -882,6 +857,8 @@ i[data-lucide], svg.lucide {
   gap: 12px;
   margin-top: 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   max-height: 280px;
 }
 
@@ -1014,8 +991,10 @@ i[data-lucide], svg.lucide {
   border: 1px solid var(--border-glass);
   border-radius: var(--radius-md);
   margin-top: 6px;
-  max-height: 240px;
+  max-height: 260px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   z-index: 50;
   box-shadow: var(--shadow-lg);
   display: none;
@@ -1042,14 +1021,15 @@ i[data-lucide], svg.lucide {
 
 /* Cart / Items Table */
 .cart-items-container {
-  min-height: 250px;
-  max-height: 380px;
+  min-height: 220px;
+  max-height: 420px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   margin-bottom: 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  -webkit-overflow-scrolling: touch;
 }
 
 .cart-item-card {
@@ -1387,6 +1367,7 @@ i[data-lucide], svg.lucide {
   max-width: min(95vw, 560px);
   max-height: 88vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   background: var(--bg-surface-elevated);
   backdrop-filter: blur(24px);
@@ -1802,51 +1783,57 @@ i[data-lucide], svg.lucide {
 }
 
 @media (max-width: 768px) {
-  /* 0. Correção Estrutural Crítica: Força fluxo em Bloco no Mobile (Evita que o cabeçalho e o conteúdo fiquem lado a lado) */
+  /* 0. Correção Estrutural Crítica: Força fluxo em Bloco no Mobile e Rolagem Fluida */
   .app-container {
     display: block !important;
     width: 100% !important;
     max-width: 100vw !important;
+    min-height: 100dvh !important;
     min-height: 100vh !important;
     overflow-x: hidden !important;
+    overflow-y: visible !important;
   }
 
-  /* 1. Prevenção de Zoom no iOS/Android e Resets de Toque */
+  /* 1. Prevenção de Zoom no iOS/Android e Resets de Toque (Mínimo 16px no mobile) */
   input, select, textarea, .input-glass, .select-glass, .qty-input {
     font-size: 16px !important;
+    min-height: 48px;
   }
 
-  /* 2. Alvos de Toque (Mínimo 44px) */
+  /* 2. Alvos de Toque (Mínimo 48px no Mobile - Padrão de Acessibilidade & Ergonomia) */
   .btn {
-    min-height: 44px;
+    min-height: 48px !important;
     touch-action: manipulation;
   }
 
   .btn-sm {
-    min-height: 44px !important;
-    padding: 10px 14px !important;
-    font-size: 0.85rem !important;
+    min-height: 48px !important;
+    padding: 10px 16px !important;
+    font-size: 0.88rem !important;
   }
 
   .btn-icon {
-    min-width: 44px !important;
-    min-height: 44px !important;
-    width: 44px !important;
-    height: 44px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    width: 48px !important;
+    height: 48px !important;
   }
 
   .filter-chip {
-    min-height: 44px !important;
-    padding: 0 16px !important;
+    min-height: 48px !important;
+    padding: 0 18px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     touch-action: manipulation;
+    font-size: 0.88rem !important;
   }
 
   .modal-close-btn {
-    min-width: 44px !important;
-    min-height: 44px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    width: 48px !important;
+    height: 48px !important;
   }
 
   /* 3. Navegação Mobile & Áreas Seguras */
@@ -1875,13 +1862,19 @@ i[data-lucide], svg.lucide {
 
   .mobile-bottom-nav {
     display: flex !important;
-    height: calc(64px + env(safe-area-inset-bottom));
-    padding-bottom: max(6px, env(safe-area-inset-bottom));
+    height: calc(68px + env(safe-area-inset-bottom)) !important;
+    min-height: calc(68px + env(safe-area-inset-bottom)) !important;
+    padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    padding-top: 6px !important;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3) !important;
   }
 
   .mobile-nav-item {
-    min-height: 48px;
-    min-width: 48px;
+    min-height: 48px !important;
+    min-width: 48px !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    padding: 4px 0 !important;
   }
 
   /* 4. Padding Inferior Generoso (Evita que a Bottom Nav cubra botões/carrinho) */
@@ -1892,8 +1885,9 @@ i[data-lucide], svg.lucide {
     width: 100% !important;
     max-width: 100vw !important;
     box-sizing: border-box !important;
-    padding: 14px 14px calc(110px + env(safe-area-inset-bottom)) 14px !important;
+    padding: 14px 14px calc(115px + env(safe-area-inset-bottom)) 14px !important;
     overflow-x: hidden !important;
+    overflow-y: visible !important;
   }
 
   .section-header {
@@ -1946,7 +1940,7 @@ i[data-lucide], svg.lucide {
 
   .pos-mode-btn {
     padding: 14px;
-    font-size: 0.95rem;
+    font-size: 0.98rem;
     min-height: 52px;
   }
 
@@ -1966,9 +1960,9 @@ i[data-lucide], svg.lucide {
 
   .btn-scanner-prominent {
     width: 100%;
-    height: 50px;
-    min-height: 50px;
-    font-size: 0.96rem;
+    height: 52px;
+    min-height: 52px;
+    font-size: 1rem;
     font-weight: 700;
     display: flex;
     align-items: center;
@@ -2006,44 +2000,45 @@ i[data-lucide], svg.lucide {
   }
 
   .qty-btn {
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px !important;
-    min-height: 44px !important;
-    font-size: 1.3rem !important;
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    font-size: 1.4rem !important;
     touch-action: manipulation;
   }
 
   .qty-input {
-    height: 44px !important;
-    min-height: 44px !important;
+    height: 48px !important;
+    min-height: 48px !important;
     font-size: 16px !important;
-    width: 52px !important;
+    width: 56px !important;
   }
 
   .cart-item-unitprice-input {
     font-size: 16px !important;
-    min-height: 38px;
-    width: 80px;
+    min-height: 48px !important;
+    width: 88px !important;
   }
 
   .btn-remove-item {
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px !important;
-    min-height: 44px !important;
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
   }
 
   #btnConfirmMovement {
-    min-height: 50px;
-    font-size: 1rem;
-    font-weight: 700;
+    min-height: 54px !important;
+    height: 54px !important;
+    font-size: 1.05rem !important;
+    font-weight: 700 !important;
   }
 
-  /* Grid de Ações dos Produtos Mobile (2x2 com Toque 44px) */
+  /* Grid de Ações dos Produtos Mobile (2x2 com Toque Mínimo 48px) */
   .prod-card-actions-grid {
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
@@ -2054,7 +2049,7 @@ i[data-lucide], svg.lucide {
 
   .prod-card-actions-grid .btn {
     justify-content: center !important;
-    min-height: 44px !important;
+    min-height: 48px !important;
   }
 
   /* 7. Modais em Smartphones (Estilo Bottom Sheet com Drag Handle) */
@@ -2241,7 +2236,7 @@ i[data-lucide], svg.lucide {
   .pos-mobile-floating-bar {
     left: 8px !important;
     right: 8px !important;
-    bottom: calc(64px + env(safe-area-inset-bottom) + 6px) !important;
+    bottom: calc(68px + env(safe-area-inset-bottom) + 8px) !important;
     padding: 8px 12px !important;
   }
 

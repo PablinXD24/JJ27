@@ -25,10 +25,6 @@ class AppController {
     this.availableCameras = [];
     this.isTorchOn = false;
 
-    // PWA & Instalação
-    this.deferredPwaPrompt = null;
-    this.initPwa();
-
     this.audioCtx = null;
 
     if (document.readyState === 'loading') {
@@ -122,55 +118,6 @@ class AppController {
       if (mobileBadge) mobileBadge.className = 'live-sync-indicator offline';
       if (mobileText) mobileText.textContent = 'Offline';
     }
-  }
-
-  /* ==========================================================================
-     SUPORTE A PWA & INSTALAÇÃO COMO WEBAPP
-     ========================================================================== */
-  initPwa() {
-    if ('serviceWorker' in navigator && (window.location.protocol.startsWith('http') || window.location.hostname === 'localhost')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
-          .then((reg) => console.log('OmniStock PWA Service Worker registrado com escopo:', reg.scope))
-          .catch((err) => console.warn('Aviso PWA Service Worker:', err));
-      });
-    }
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      this.deferredPwaPrompt = e;
-      const mobBtn = document.getElementById('mobileBtnInstall');
-      const sideBtn = document.getElementById('sidebarBtnInstall');
-      if (mobBtn) mobBtn.style.display = 'inline-flex';
-      if (sideBtn) sideBtn.style.display = 'inline-flex';
-      this.refreshIcons();
-    });
-
-    window.addEventListener('appinstalled', () => {
-      this.deferredPwaPrompt = null;
-      const mobBtn = document.getElementById('mobileBtnInstall');
-      const sideBtn = document.getElementById('sidebarBtnInstall');
-      if (mobBtn) mobBtn.style.display = 'none';
-      if (sideBtn) sideBtn.style.display = 'none';
-      this.showToast('OmniStock instalado com sucesso!', 'success');
-    });
-  }
-
-  async promptPwaInstall() {
-    if (!this.deferredPwaPrompt) {
-      this.showToast('Para instalar no iOS, toque no ícone de Compartilhar e selecione "Adicionar à Tela de Início".', 'info', 5000);
-      return;
-    }
-    this.deferredPwaPrompt.prompt();
-    const { outcome } = await this.deferredPwaPrompt.userChoice;
-    if (outcome === 'accepted') {
-      this.showToast('Iniciando instalação...', 'success');
-    }
-    this.deferredPwaPrompt = null;
-    const mobBtn = document.getElementById('mobileBtnInstall');
-    const sideBtn = document.getElementById('sidebarBtnInstall');
-    if (mobBtn) mobBtn.style.display = 'none';
-    if (sideBtn) sideBtn.style.display = 'none';
   }
 
   /* ==========================================================================

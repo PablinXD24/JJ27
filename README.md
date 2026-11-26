@@ -1,21 +1,20 @@
-# OmniStock & Caixa V2.3 📦⚡
+# OmniStock & Caixa 📦⚡
 
-Sistema de Controle de Entrada e Saída (Estoque e Caixa / PDV) para Lojas de Varejo com persistência em nuvem em tempo real (Firebase), responsividade total para WebApp Mobile (PWA), leitura de código de barras e QR Code via câmera mobile, gerador de etiquetas e recibo térmico de 80mm.
+Aplicação Web Responsiva Mobile-First de Controle de Entrada e Saída (Estoque e Caixa / PDV) para Lojas de Varejo com persistência em nuvem em tempo real (Firebase), leitura de código de barras e QR Code via câmera mobile, gerador de etiquetas e recibo térmico de 80mm.
 
-## 📱 Recursos de WebApp Mobile (PWA)
-- **Instalação Nativa (PWA):** Instale como aplicativo standalone no Android (Chrome/Edge) e iOS (Safari - "Adicionar à Tela de Início").
-- **Barra Flutuante de Checkout (PDV):** Acesso rápido aos totais e finalização da venda em telas mobile sem necessidade de rolar longas listas.
-- **Modais em Bottom-Sheet:** Interface deslizante de baixo para cima com handle tátil e fechamento ao tocar no backdrop.
-- **Controles de Câmera & Lanterna:** Scanner integrado com alternância de câmera e botão de lanterna (torch) em dispositivos compatíveis.
-- **Teclados Virtuais Otimizados:** Campos numéricos com `inputmode="decimal"` e `inputmode="numeric"`, e busca com `enterkeyhint="search"`.
-- **Feedback Tátil Háptico & Sonoro:** Vibração háptica de confirmação ao bipar, adicionar produtos e finalizar movimentações.
-- **Respeito a Áreas Seguras (Safe Area):** Compatibilidade com entalhes (notches) e barras de navegação gestual do iOS/Android (`viewport-fit=cover`).
+## 📱 Destaques da Experiência Mobile-First
+- **Rolagem Natural e Fluida:** Estrutura otimizada com `min-height: 100dvh`, sem bloqueios de scroll na página principal, listas ou modais (`overscroll-behavior: contain`).
+- **Alvos de Toque Ergonômicos:** Botões, controles de quantidade (`+` / `-`), abas e chips de filtro com no mínimo `48px` de altura/largura para fácil operação com uma mão.
+- **Teclados Virtuais Adequados:** Campos numéricos com `inputmode="decimal"` e `inputmode="numeric"`, e busca com `enterkeyhint="search"` e `font-size: 16px` para impedir zoom automático.
+- **Terminal PDV com Scanner Mobile:** Botão proeminente de escaneamento de código de barras por câmera no topo, seletor de modo SAÍDA/ENTRADA com alto contraste e confirmação rápida.
+- **Modais Deslizantes:** Interface com drag handle no mobile, fixação de cabeçalho e fechamento ao tocar no backdrop.
+- **Cards Responsivos:** Substituição automática de tabelas extensas por cards visuais estruturados em smartphones.
+- **Respeito a Áreas Seguras (Safe Area):** Compatibilidade total com entalhes (notches) e barras de gestos do iOS e Android (`viewport-fit=cover`).
 
 ## 🚀 Tecnologias Utilizadas
 - **HTML5 & CSS3:** Design System moderno **Liquid Glass** com suporte a Tema Claro e Escuro.
-- **PWA (Progressive Web App):** Manifesto oficial (`manifest.webmanifest`), ícones adaptativos e Service Worker (`sw.js`).
-- **JavaScript Puro (ES6+):** Arquitetura assíncrona e modular.
-- **Firebase Authentication:** Login com E-mail/Senha e autenticação oficial com o Google (`signInWithPopup`).
+- **JavaScript Puro (ES6+):** Arquitetura assíncrona, reativa e modularizada.
+- **Firebase Authentication:** Login com E-mail/Senha, Google oficial (`signInWithPopup`) e Modo Convidado local.
 - **Firebase Realtime Database:** Sincronização instantânea multi-dispositivo via listeners `onValue`.
 - **Html5Qrcode:** Scanner de código de barras (EAN-13, Code-128) e QR Code direto pela câmera do celular com modo contínuo.
 - **QRCode.js & JsBarcode:** Geração de etiquetas de gôndola e produtos com impressão formatada `@media print`.

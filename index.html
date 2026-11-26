@@ -5,18 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>OmniStock & Caixa - Controle de Entrada e Saída (V2.3)</title>
   
-  <!-- PWA & Mobile WebApp Capabilities -->
-  <link rel="manifest" href="manifest.webmanifest">
-  <meta name="application-name" content="OmniStock">
-  <meta name="apple-mobile-web-app-title" content="OmniStock">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
-  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-
   <!-- Estilos e Design System Liquid Glass -->
   <link rel="stylesheet" href="css/styles.css">
 
@@ -134,16 +122,12 @@
         </div>
       </div>
 
-      <!-- Status de Sincronização em Tempo Real Desktop & PWA -->
-      <div style="margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px;">
+      <!-- Status de Sincronização em Tempo Real Desktop -->
+      <div style="margin-bottom: 14px;">
         <div class="live-sync-indicator" id="sidebarLiveSync">
           <span class="live-sync-pulse"></span>
           <span id="sidebarLiveSyncText">Sincronizado ao vivo</span>
         </div>
-        <button type="button" class="btn-pwa-install" id="sidebarBtnInstall" style="display: none;" onclick="app.promptPwaInstall()">
-          <i data-lucide="download" style="width: 14px; height: 14px;"></i>
-          <span>Instalar WebApp</span>
-        </button>
       </div>
 
       <nav class="nav-menu">
@@ -187,7 +171,7 @@
       </div>
     </aside>
 
-    <!-- MOBILE TOP HEADER (Ergonômico & WebApp) -->
+    <!-- MOBILE TOP HEADER (Sticky, Limpo & Ergonômico) -->
     <header class="mobile-header">
       <div style="display: flex; align-items: center; gap: 8px; cursor: pointer;" onclick="app.openAuthModalIfLoggedOut()">
         <div class="brand-logo-icon" style="width: 36px; height: 36px;">
@@ -199,24 +183,18 @@
         </div>
       </div>
 
-      <div style="display: flex; align-items: center; gap: 6px;">
-        <!-- Botão PWA Instalar no Mobile -->
-        <button type="button" class="btn-pwa-install" id="mobileBtnInstall" style="display: none;" onclick="app.promptPwaInstall()" title="Instalar Aplicativo OmniStock">
-          <i data-lucide="download" style="width: 13px; height: 13px;"></i>
-          <span>Instalar</span>
-        </button>
-
+      <div style="display: flex; align-items: center; gap: 8px;">
         <!-- Indicador de Status Live no Mobile -->
         <div class="live-sync-indicator" id="mobileLiveSync">
           <span class="live-sync-pulse"></span>
           <span id="mobileLiveSyncText">Ao vivo</span>
         </div>
 
-        <button class="theme-btn" onclick="app.toggleTheme()" style="padding: 6px 8px; min-height: 36px;" title="Alternar Tema">
-          <i data-lucide="sun" id="mobileThemeIcon" style="width: 16px; height: 16px;"></i>
+        <button class="theme-btn" onclick="app.toggleTheme()" style="padding: 6px 10px; min-height: 40px;" title="Alternar Tema">
+          <i data-lucide="sun" id="mobileThemeIcon" style="width: 18px; height: 18px;"></i>
         </button>
-        <button class="btn btn-secondary btn-icon" style="width: 36px; height: 36px; min-width: 36px; min-height: 36px;" onclick="app.logout()" title="Logout">
-          <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+        <button class="btn btn-secondary btn-icon" style="width: 40px; height: 40px; min-width: 40px; min-height: 40px;" onclick="app.logout()" title="Logout">
+          <i data-lucide="log-out" style="width: 18px; height: 18px;"></i>
         </button>
       </div>
     </header>
