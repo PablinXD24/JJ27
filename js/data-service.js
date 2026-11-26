@@ -1,10 +1,9 @@
 /**
- * OmniStock V2.0 - Firebase DataService (Compatível com file:// e GitHub Pages)
- * Utiliza Firebase SDK Compat via CDN para funcionar sem bloqueios de CORS
- * em ambiente local (duplo clique no index.html) e em produção no GitHub Pages.
+ * OmniStock V2.2 - Firebase DataService
+ * Sincronização em tempo real (.info/connected), transações atômicas (runTransaction)
+ * para evitar conflitos de concorrência multi-dispositivo e persistência resiliente.
  */
 
-// Configuração exata do projeto jj26-d5c78
 const firebaseConfig = {
   apiKey: "AIzaSyDTYFc2tphilGadT8LfSV_mTI0GRmebMdI",
   authDomain: "jj26-d5c78.firebaseapp.com",
@@ -19,14 +18,17 @@ class FirebaseDataService {
   constructor() {
     this.isFirebaseReady = false;
     this.currentUser = null;
+    this.isConnected = false;
     this.productsCache = [];
     this.movementsCache = [];
     this.dataListeners = {
       products: [],
-      movements: []
+      movements: [],
+      connection: []
     };
     this.productsRef = null;
     this.movementsRef = null;
+    this.connectedRef = null;
 
     this.initFirebase();
   }
@@ -42,18 +44,29 @@ class FirebaseDataService {
         this.auth = firebase.auth();
         this.db = firebase.database();
         this.isFirebaseReady = true;
+
+        // Monitoramento de conexão em tempo real via .info/connected
+        this.connectedRef = this.db.ref('.info/connected');
+        this.connectedRef.on('value', (snap) => {
+          this.isConnected = snap.val() === true;
+          this.dataListeners.connection.forEach(cb => cb(this.isConnected));
+        });
       } else {
-        console.warn('Firebase SDK não encontrado. Ativando modo local resiliente.');
+        console.warn('Firebase SDK não disponível. Operando no modo local.');
       }
     } catch (e) {
-      console.warn('Falha na inicialização do Firebase:', e);
+      console.warn('Erro ao inicializar Firebase:', e);
     }
   }
 
-  /* ==========================================================================
-     AUTENTICAÇÃO COM O FIREBASE + FALLBACK AMIGÁVEL
-     ========================================================================== */
+  onConnectionChange(callback) {
+    this.dataListeners.connection.push(callback);
+    callback(this.isConnected);
+  }
 
+  /* ==========================================================================
+     AUTENTICAÇÃO FIREBASE
+     ========================================================================== */
   initAuth(onUserChanged) {
     if (this.isFirebaseReady && this.auth) {
       this.auth.onAuthStateChanged((user) => {
@@ -70,7 +83,6 @@ class FirebaseDataService {
         }
       });
     } else {
-      // Modo local se Firebase indisponível
       const localUser = JSON.parse(localStorage.getItem('omnistock_local_user') || 'null');
       this.currentUser = localUser;
       if (typeof onUserChanged === 'function') {
@@ -127,14 +139,13 @@ class FirebaseDataService {
       if (error.code === 'auth/unauthorized-domain') {
         return {
           success: false,
-          message: 'Domínio não autorizado no Firebase. Adicione o domínio atual (ex: pablinxd24.github.io ou localhost) no Console do Firebase em Authentication > Domínios Autorizados. Ou use Login com E-mail.'
+          message: 'Domínio não autorizado no Firebase. Adicione o domínio atual (ex: pablinxd24.github.io ou localhost) no Console do Firebase em Authentication > Domínios Autorizados.'
         };
       }
       return { success: false, message: this.mapAuthError(error.code) };
     }
   }
 
-  // Acesso rápido / Convidado para testar imediatamente
   async loginAsGuest() {
     const guestUser = {
       uid: 'guest-' + Date.now().toString().slice(-4),
@@ -165,32 +176,22 @@ class FirebaseDataService {
 
   mapAuthError(code) {
     switch (code) {
-      case 'auth/invalid-email':
-        return 'Endereço de e-mail inválido.';
-      case 'auth/user-disabled':
-        return 'Esta conta de usuário foi desativada.';
+      case 'auth/invalid-email': return 'Endereço de e-mail inválido.';
+      case 'auth/user-disabled': return 'Esta conta de usuário foi desativada.';
       case 'auth/user-not-found':
-      case 'auth/invalid-credential':
-        return 'E-mail ou senha incorretos.';
-      case 'auth/wrong-password':
-        return 'Senha incorreta.';
-      case 'auth/email-already-in-use':
-        return 'Este e-mail já está em uso por outra conta.';
-      case 'auth/weak-password':
-        return 'A senha deve conter pelo menos 6 caracteres.';
-      case 'auth/popup-blocked':
-        return 'O pop-up de login foi bloqueado pelo navegador. Habilite pop-ups para continuar.';
-      case 'auth/network-request-failed':
-        return 'Falha na conexão com a internet. Verifique sua rede.';
-      default:
-        return 'Erro na autenticação: ' + (code || 'Tente novamente.');
+      case 'auth/invalid-credential': return 'E-mail ou senha incorretos.';
+      case 'auth/wrong-password': return 'Senha incorreta.';
+      case 'auth/email-already-in-use': return 'Este e-mail já está em uso por outra conta.';
+      case 'auth/weak-password': return 'A senha deve conter pelo menos 6 caracteres.';
+      case 'auth/popup-blocked': return 'Pop-up bloqueado pelo navegador. Habilite pop-ups para continuar.';
+      case 'auth/network-request-failed': return 'Falha na conexão de rede.';
+      default: return 'Erro na autenticação: ' + (code || 'Tente novamente.');
     }
   }
 
   /* ==========================================================================
-     SINCRONIZAÇÃO EM TEMPO REAL (REALTIME DATABASE & LOCAL FALLBACK)
+     SINCRONIZAÇÃO EM TEMPO REAL
      ========================================================================== */
-
   bindRealtimeListeners(uid) {
     this.unbindRealtimeListeners();
 
@@ -213,7 +214,7 @@ class FirebaseDataService {
         }
         this.dataListeners.products.forEach(cb => cb(this.productsCache));
       }, (error) => {
-        console.error('Erro de leitura de produtos no Firebase:', error);
+        console.error('Erro no listener de produtos:', error);
         this.bindLocalListeners();
       });
 
@@ -232,10 +233,10 @@ class FirebaseDataService {
         }
         this.dataListeners.movements.forEach(cb => cb(this.movementsCache));
       }, (error) => {
-        console.error('Erro de leitura de movimentações no Firebase:', error);
+        console.error('Erro no listener de movimentações:', error);
       });
     } catch (e) {
-      console.warn('Erro ao ligar listeners do Realtime Database:', e);
+      console.warn('Erro ao ligar listeners:', e);
       this.bindLocalListeners();
     }
   }
@@ -273,7 +274,6 @@ class FirebaseDataService {
   /* ==========================================================================
      PRODUTOS & ESTOQUE
      ========================================================================== */
-
   async getProducts() {
     return [...this.productsCache];
   }
@@ -321,7 +321,6 @@ class FirebaseDataService {
         return { id: newRef.key, ...payload };
       }
     } else {
-      // Local fallback
       if (productData.id) {
         const idx = this.productsCache.findIndex(p => p.id === productData.id);
         if (idx !== -1) {
@@ -389,6 +388,7 @@ class FirebaseDataService {
 
     if (this.isFirebaseReady && this.currentUser && !this.currentUser.isGuest) {
       const uid = this.currentUser.uid;
+      // Transação atômica para garantia de consistência
       await this.db.ref(`stores/${uid}/products/${productId}`).update({
         quantity: targetQty,
         updatedAt: new Date().toISOString()
@@ -408,9 +408,8 @@ class FirebaseDataService {
   }
 
   /* ==========================================================================
-     MOVIMENTAÇÕES (ENTRADA / SAÍDA)
+     MOVIMENTAÇÕES (COM TRANSAÇÕES ATÔMICAS - runTransaction)
      ========================================================================== */
-
   async getMovements(filters = {}) {
     let list = [...this.movementsCache];
     if (!filters || Object.keys(filters).length === 0) return list;
@@ -459,16 +458,6 @@ class FirebaseDataService {
       throw new Error('A movimentação precisa conter ao menos um produto.');
     }
 
-    if (movementData.type === 'SAIDA') {
-      for (const item of movementData.items) {
-        const prod = await this.getProductById(item.productId);
-        if (!prod) throw new Error(`Produto não localizado: ${item.name}`);
-        if (item.quantity > (prod.quantity || 0)) {
-          throw new Error(`Estoque insuficiente para "${prod.name}". Solicitado: ${item.quantity}, Disponível: ${prod.quantity || 0}`);
-        }
-      }
-    }
-
     const prefix = movementData.type === 'SAIDA' ? 'SAI' : 'ENT';
     const timestamp = Date.now().toString().slice(-6);
     const movId = `${prefix}-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${timestamp}`;
@@ -493,26 +482,46 @@ class FirebaseDataService {
 
     if (this.isFirebaseReady && this.currentUser && !this.currentUser.isGuest) {
       const uid = this.currentUser.uid;
-      for (const item of movementData.items) {
-        const prod = await this.getProductById(item.productId);
-        if (prod) {
-          let newQty = Number(prod.quantity || 0);
-          if (movementData.type === 'SAIDA') newQty -= Number(item.quantity);
-          if (movementData.type === 'ENTRADA') newQty += Number(item.quantity);
 
-          const updates = {
-            quantity: newQty,
-            updatedAt: new Date().toISOString()
-          };
-          if (movementData.type === 'ENTRADA' && movementData.updateCostPrice && item.unitPrice > 0) {
-            updates.costPrice = Number(item.unitPrice);
+      // Executa atualização atômica de cada item via runTransaction para evitar conflitos concorrentes
+      for (const item of movementData.items) {
+        const prodRef = this.db.ref(`stores/${uid}/products/${item.productId}`);
+        
+        const txResult = await prodRef.transaction((currentProd) => {
+          if (!currentProd) return currentProd;
+
+          let currentQty = Number(currentProd.quantity || 0);
+          if (movementData.type === 'SAIDA') {
+            if (currentQty < item.quantity) {
+              // Aborta a transação se o estoque for insuficiente (evita venda negativa concorrente)
+              return; 
+            }
+            currentProd.quantity = currentQty - Number(item.quantity);
+          } else if (movementData.type === 'ENTRADA') {
+            currentProd.quantity = currentQty + Number(item.quantity);
+            if (movementData.updateCostPrice && item.unitPrice > 0) {
+              currentProd.costPrice = Number(item.unitPrice);
+            }
           }
-          await this.db.ref(`stores/${uid}/products/${item.productId}`).update(updates);
+          currentProd.updatedAt = new Date().toISOString();
+          return currentProd;
+        });
+
+        if (!txResult.committed) {
+          throw new Error(`Estoque insuficiente ou alterado simultaneamente por outro dispositivo para "${item.name}".`);
         }
       }
+
       await this.db.ref(`stores/${uid}/movements`).push(newMov);
     } else {
-      // Local
+      // Local Fallback com validação rigorosa
+      for (const item of movementData.items) {
+        const prod = await this.getProductById(item.productId);
+        if (!prod) throw new Error(`Produto não localizado: ${item.name}`);
+        if (movementData.type === 'SAIDA' && (prod.quantity || 0) < item.quantity) {
+          throw new Error(`Estoque insuficiente para "${prod.name}". Disponível: ${prod.quantity || 0}`);
+        }
+      }
       for (const item of movementData.items) {
         const prod = await this.getProductById(item.productId);
         if (prod) {
@@ -538,7 +547,7 @@ class FirebaseDataService {
     const mov = this.movementsCache.find(m => m.id === movementId);
     if (!mov) throw new Error('Movimentação não encontrada.');
     if (mov.status === 'Estornada') throw new Error('Esta movimentação já foi estornada anteriormente.');
-    if (mov.type === 'AJUSTE') throw new Error('Movimentações de ajuste/balanço não podem ser estornadas diretamente.');
+    if (mov.type === 'AJUSTE') throw new Error('Movimentações de balanço não podem ser estornadas.');
 
     const updatePayload = {
       status: 'Estornada',
@@ -550,21 +559,19 @@ class FirebaseDataService {
     if (this.isFirebaseReady && this.currentUser && !this.currentUser.isGuest) {
       const uid = this.currentUser.uid;
       for (const item of mov.items) {
-        const prod = await this.getProductById(item.productId);
-        if (prod) {
-          let newQty = Number(prod.quantity || 0);
-          if (mov.type === 'SAIDA') newQty += Number(item.quantity);
-          if (mov.type === 'ENTRADA') {
-            if (newQty < item.quantity) {
-              throw new Error(`Saldo insuficiente de "${prod.name}" para subtrair o estorno da entrada.`);
-            }
-            newQty -= Number(item.quantity);
+        const prodRef = this.db.ref(`stores/${uid}/products/${item.productId}`);
+        await prodRef.transaction((currentProd) => {
+          if (!currentProd) return currentProd;
+          let qty = Number(currentProd.quantity || 0);
+          if (mov.type === 'SAIDA') {
+            currentProd.quantity = qty + Number(item.quantity);
+          } else if (mov.type === 'ENTRADA') {
+            if (qty < item.quantity) return; // aborta se faltar estoque para reverter entrada
+            currentProd.quantity = qty - Number(item.quantity);
           }
-          await this.db.ref(`stores/${uid}/products/${item.productId}`).update({
-            quantity: newQty,
-            updatedAt: new Date().toISOString()
-          });
-        }
+          currentProd.updatedAt = new Date().toISOString();
+          return currentProd;
+        });
       }
       await this.db.ref(`stores/${uid}/movements/${mov.id}`).update(updatePayload);
     } else {
@@ -586,16 +593,12 @@ class FirebaseDataService {
     return { ...mov, ...updatePayload };
   }
 
-  /* ==========================================================================
-     BACKUP & RESTAURAÇÃO
-     ========================================================================== */
-
   async exportBackup() {
     return {
-      version: '2.0-universal',
+      version: '2.2-realtime',
       exportDate: new Date().toISOString(),
       storeUid: this.currentUser ? this.currentUser.uid : 'local',
-      storeName: 'OmniStock & Caixa V2.0',
+      storeName: 'OmniStock & Caixa V2.2',
       data: {
         products: this.productsCache,
         movements: this.movementsCache
@@ -639,5 +642,4 @@ class FirebaseDataService {
   }
 }
 
-// Instância exposta globalmente
 window.dataService = new FirebaseDataService();

@@ -1,15 +1,15 @@
 /**
- * OmniStock V2.0 - Controlador Principal da Aplicação
- * Integra Firebase Auth, Realtime Database, Scanner com Câmera (html5-qrcode),
- * Geração de Etiquetas (QRCode.js + JsBarcode), Dashboard e PDV.
+ * OmniStock V2.2 - Controlador Principal da Aplicação
+ * Mobile-First, Concorrência Segura, Sincronização ao Vivo (.info/connected)
+ * e Suporte a Cards Responsivos em Telas Mobile.
  */
 
 class AppController {
   constructor() {
     this.currentTab = 'dashboard';
-    this.posMode = 'SAIDA'; // 'SAIDA' ou 'ENTRADA'
+    this.posMode = 'SAIDA';
     this.posCart = [];
-    this.productFilterChip = 'all'; // 'all', 'low', 'zero'
+    this.productFilterChip = 'all';
     this.cashflowChartInstance = null;
     this.adjustingProductId = null;
     this.activeMovementDetail = null;
@@ -17,14 +17,13 @@ class AppController {
     // Scanner state
     this.html5QrCode = null;
     this.isScannerRunning = false;
-    this.scannerTarget = 'pos'; // 'pos' ou 'sku'
+    this.scannerTarget = 'pos';
     this.isContinuousScan = true;
     this.lastScannedCode = null;
     this.lastScanTime = 0;
     this.currentCameraIndex = 0;
     this.availableCameras = [];
 
-    // Audio Context para beep sintetizado
     this.audioCtx = null;
 
     if (document.readyState === 'loading') {
@@ -37,25 +36,41 @@ class AppController {
   async init() {
     this.refreshIcons();
 
-    // Aguarda dataService caso haja atraso na inicialização do módulo
+    // Aguarda inicialização de dataService
     while (!window.dataService) {
-      await new Promise(r => setTimeout(r, 30));
+      await new Promise(r => setTimeout(r, 25));
     }
 
-    // Aplica preferência de tema
     this.applyTheme(window.dataService.getThemePreference());
 
-    // Inicializa observador de autenticação Firebase
+    // Monitoramento da Conexão em Tempo Real (.info/connected)
+    window.dataService.onConnectionChange((isConnected) => {
+      this.updateConnectionUI(isConnected);
+    });
+
+    // Observador de Autenticação Firebase
     window.dataService.initAuth((user) => {
       this.handleAuthStateChange(user);
     });
 
-    // Registra listeners de dados em tempo real
+    // Sincronização Reativa ao Vivo de Produtos (Multi-Dispositivo)
     window.dataService.onProductsChange((products) => {
+      // Atualiza estoque em tempo real de itens que estejam no carrinho do PDV
+      if (this.posCart.length > 0) {
+        this.posCart.forEach(cartItem => {
+          const liveProd = products.find(p => p.id === cartItem.productId);
+          if (liveProd) {
+            cartItem.currentStock = Number(liveProd.quantity || 0);
+          }
+        });
+        this.renderPosCart();
+      }
+
       if (this.currentTab === 'products') this.renderProducts();
       if (this.currentTab === 'dashboard') this.renderDashboard();
     });
 
+    // Sincronização Reativa ao Vivo de Movimentações (Multi-Dispositivo)
     window.dataService.onMovementsChange((movements) => {
       if (this.currentTab === 'history') this.renderHistory();
       if (this.currentTab === 'dashboard') this.renderDashboard();
@@ -65,6 +80,28 @@ class AppController {
   refreshIcons() {
     if (window.lucide) {
       window.lucide.createIcons();
+    }
+  }
+
+  /* ==========================================================================
+     INDICADOR DE CONEXÃO AO VIVO (.info/connected)
+     ========================================================================== */
+  updateConnectionUI(isConnected) {
+    const sidebarBadge = document.getElementById('sidebarLiveSync');
+    const sidebarText = document.getElementById('sidebarLiveSyncText');
+    const mobileBadge = document.getElementById('mobileLiveSync');
+    const mobileText = document.getElementById('mobileLiveSyncText');
+
+    if (isConnected) {
+      if (sidebarBadge) sidebarBadge.className = 'live-sync-indicator';
+      if (sidebarText) sidebarText.textContent = 'Sincronizado ao vivo';
+      if (mobileBadge) mobileBadge.className = 'live-sync-indicator';
+      if (mobileText) mobileText.textContent = 'Ao vivo';
+    } else {
+      if (sidebarBadge) sidebarBadge.className = 'live-sync-indicator offline';
+      if (sidebarText) sidebarText.textContent = 'Reconectando nuvem...';
+      if (mobileBadge) mobileBadge.className = 'live-sync-indicator offline';
+      if (mobileText) mobileText.textContent = 'Offline';
     }
   }
 
@@ -98,7 +135,7 @@ class AppController {
   }
 
   /* ==========================================================================
-     AUTENTICAÇÃO FIREBASE (MODAL & SESSÃO)
+     AUTENTICAÇÃO FIREBASE
      ========================================================================== */
   handleAuthStateChange(user) {
     const modal = document.getElementById('authModal');
@@ -109,10 +146,10 @@ class AppController {
 
     if (!user) {
       if (modal) modal.classList.add('active');
-      if (nameEl) nameEl.textContent = 'Desconectado';
-      if (roleEl) roleEl.textContent = 'Aguardando Login';
-      if (mobileNameEl) mobileNameEl.textContent = 'Não Autenticado';
-      if (avatarEl) avatarEl.textContent = '--';
+      if (nameEl) nameEl.textContent = 'OmniStock';
+      if (roleEl) roleEl.textContent = 'Clique para Entrar';
+      if (mobileNameEl) mobileNameEl.textContent = 'Clique para Entrar';
+      if (avatarEl) avatarEl.textContent = 'OP';
     } else {
       if (modal) modal.classList.remove('active');
       const displayName = user.displayName || user.email.split('@')[0];
@@ -124,6 +161,13 @@ class AppController {
       }
       this.showToast(`Conectado como ${displayName}`, 'success');
       this.renderCurrentTab();
+    }
+  }
+
+  openAuthModalIfLoggedOut() {
+    const user = window.dataService.getCurrentUser();
+    if (!user) {
+      document.getElementById('authModal').classList.add('active');
     }
   }
 
@@ -185,10 +229,10 @@ class AppController {
     }
   }
 
-  openAuthModalIfLoggedOut() {
-    const user = window.dataService.getCurrentUser();
-    if (!user) {
-      document.getElementById('authModal').classList.add('active');
+  async handleGoogleLogin() {
+    const result = await window.dataService.loginWithGoogle();
+    if (!result.success) {
+      this.showToast(result.message, 'error');
     }
   }
 
@@ -197,14 +241,7 @@ class AppController {
     if (res.success) {
       document.getElementById('authModal').classList.remove('active');
       this.handleAuthStateChange(res.user);
-      this.showToast('Entrou no Modo de Teste Convidado (Local)!', 'success');
-    }
-  }
-
-  async handleGoogleLogin() {
-    const result = await window.dataService.loginWithGoogle();
-    if (!result.success) {
-      this.showToast(result.message, 'error');
+      this.showToast('Entrou no Modo Convidado Local!', 'success');
     }
   }
 
@@ -212,6 +249,7 @@ class AppController {
     if (confirm('Deseja realmente encerrar a sessão?')) {
       await window.dataService.logout();
       this.showToast('Sessão encerrada.', 'info');
+      document.getElementById('authModal').classList.add('active');
     }
   }
 
@@ -240,31 +278,21 @@ class AppController {
 
   renderCurrentTab() {
     switch (this.currentTab) {
-      case 'dashboard':
-        this.renderDashboard();
-        break;
-      case 'pos':
-        this.renderPos();
-        break;
-      case 'products':
-        this.renderProducts();
-        break;
-      case 'history':
-        this.renderHistory();
-        break;
+      case 'dashboard': this.renderDashboard(); break;
+      case 'pos': this.renderPos(); break;
+      case 'products': this.renderProducts(); break;
+      case 'history': this.renderHistory(); break;
     }
   }
 
   /* ==========================================================================
-     FEEDBACK SONORO & HÁPTICO (BEEP SINTETIZADO + VIBRAÇÃO)
+     FEEDBACK SONORO & HÁPTICO (BEEP + VIBRAÇÃO)
      ========================================================================== */
   playScanFeedback() {
-    // Vibração no celular
     if (navigator.vibrate) {
       navigator.vibrate(100);
     }
 
-    // Beep sintetizado com Web Audio API
     try {
       if (!this.audioCtx) {
         this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -288,7 +316,7 @@ class AppController {
       osc.start();
       osc.stop(this.audioCtx.currentTime + 0.1);
     } catch (e) {
-      console.warn('Erro ao emitir feedback sonoro:', e);
+      console.warn('Erro ao reproduzir beep:', e);
     }
   }
 
@@ -335,10 +363,9 @@ class AppController {
         throw new Error('Nenhuma câmera encontrada no dispositivo.');
       }
 
-      // Prioriza câmera traseira ("environment")
       const config = {
         fps: 15,
-        qrbox: { width: 260, height: 180 },
+        qrbox: { width: 250, height: 170 },
         aspectRatio: 1.333333
       };
 
@@ -346,9 +373,7 @@ class AppController {
         { facingMode: 'environment' },
         config,
         (decodedText) => this.onCodeScanned(decodedText),
-        (errorMessage) => {
-          // Ignora erros de frame contínuo para evitar ruído
-        }
+        () => {}
       );
 
       this.isScannerRunning = true;
@@ -356,9 +381,9 @@ class AppController {
       document.getElementById('scannerStatusText').style.color = 'var(--text-muted)';
     } catch (err) {
       console.error('Erro ao iniciar scanner:', err);
-      document.getElementById('scannerStatusText').textContent = 'Não foi possível acessar a câmera. Verifique as permissões do navegador.';
+      document.getElementById('scannerStatusText').textContent = 'Permissão de câmera negada ou indisponível.';
       document.getElementById('scannerStatusText').style.color = 'var(--danger)';
-      this.showToast('Erro ao acessar a câmera: ' + err.message, 'error');
+      this.showToast('Erro ao acessar câmera: ' + err.message, 'error');
     }
   }
 
@@ -387,16 +412,15 @@ class AppController {
 
     await this.html5QrCode.start(
       nextCamera.id,
-      { fps: 15, qrbox: { width: 260, height: 180 } },
+      { fps: 15, qrbox: { width: 250, height: 170 } },
       (decodedText) => this.onCodeScanned(decodedText),
       () => {}
     );
-    this.showToast(`Alternado para: ${nextCamera.label || 'Câmera ' + (this.currentCameraIndex + 1)}`, 'info');
+    this.showToast(`Câmera: ${nextCamera.label || 'Câmera ' + (this.currentCameraIndex + 1)}`, 'info');
   }
 
   async onCodeScanned(decodedText) {
     const now = Date.now();
-    // Debounce de 1 segundo para o mesmo código
     if (this.lastScannedCode === decodedText && (now - this.lastScanTime) < 1000) {
       return;
     }
@@ -407,15 +431,13 @@ class AppController {
 
     if (this.scannerTarget === 'sku') {
       const skuInput = document.getElementById('prodFormSku');
-      if (skuInput) {
-        skuInput.value = decodedText.trim();
-      }
+      if (skuInput) skuInput.value = decodedText.trim();
       this.showToast(`Código escaneado: ${decodedText}`, 'success');
       this.stopScanner();
       return;
     }
 
-    // Modo PDV: Adicionar item ao carrinho
+    // Modo PDV
     const product = await window.dataService.getProductBySku(decodedText);
 
     if (product) {
@@ -425,16 +447,13 @@ class AppController {
       if (!this.isContinuousScan) {
         this.stopScanner();
       } else {
-        document.getElementById('scannerStatusText').textContent = `Bipado com sucesso: ${product.name} (${product.sku})`;
+        document.getElementById('scannerStatusText').textContent = `Bipado: ${product.name} (${product.sku})`;
         document.getElementById('scannerStatusText').style.color = 'var(--success)';
       }
     } else {
-      // Produto não cadastrado
-      if (!this.isContinuousScan) {
-        this.stopScanner();
-      }
+      if (!this.isContinuousScan) this.stopScanner();
 
-      const wantRegister = confirm(`O código "${decodedText}" não está cadastrado no sistema.\n\nDeseja cadastrar um novo produto com este código agora?`);
+      const wantRegister = confirm(`Código "${decodedText}" não cadastrado no estoque.\n\nDeseja cadastrar um novo produto com este código agora?`);
       if (wantRegister) {
         this.stopScanner();
         this.openProductModal(null, decodedText);
@@ -443,7 +462,7 @@ class AppController {
   }
 
   /* ==========================================================================
-     GERAÇÃO & IMPRESSÃO DE ETIQUETAS (QR CODE + JSBARCODE)
+     GERAÇÃO & IMPRESSÃO DE ETIQUETAS
      ========================================================================== */
   async openLabelModal(productId) {
     const product = await window.dataService.getProductById(productId);
@@ -459,7 +478,7 @@ class AppController {
     if (id) {
       this.openLabelModal(id);
     } else {
-      this.showToast('Salve o produto primeiro para imprimir sua etiqueta.', 'info');
+      this.showToast('Salve o produto primeiro para gerar a etiqueta.', 'info');
     }
   }
 
@@ -467,7 +486,6 @@ class AppController {
     document.getElementById('lblProductName').textContent = product.name;
     document.getElementById('lblProductPrice').textContent = this.formatCurrency(product.salePrice);
 
-    // Geração do QR Code com QRCode.js
     const qrContainer = document.getElementById('lblQrContainer');
     qrContainer.innerHTML = '';
     try {
@@ -484,7 +502,6 @@ class AppController {
       qrContainer.innerHTML = '<span style="font-size:10px;">QR Error</span>';
     }
 
-    // Geração do Código de Barras com JsBarcode
     try {
       JsBarcode('#lblBarcodeSvg', product.sku, {
         format: 'CODE128',
@@ -497,8 +514,6 @@ class AppController {
         background: 'transparent'
       });
     } catch (e) {
-      console.warn('Erro ao gerar código de barras:', e);
-      // Tenta modo alternativo caso o formato específico falhe
       try {
         JsBarcode('#lblBarcodeSvg', product.sku, { format: 'pharmacode' });
       } catch (err2) {
@@ -513,7 +528,7 @@ class AppController {
   }
 
   /* ==========================================================================
-     ABA 1: DASHBOARD GERENCIAL (COM EMPTY STATES)
+     ABA 1: DASHBOARD GERENCIAL
      ========================================================================== */
   async renderDashboard() {
     const period = document.getElementById('dashPeriodSelect')?.value || '7days';
@@ -567,7 +582,6 @@ class AppController {
     const saldoLiquido = totalSaidas - totalEntradas;
     const ticketMedio = countSaidas > 0 ? totalSaidas / countSaidas : 0;
 
-    // Atualiza KPIs
     document.getElementById('kpiSaidasValor').textContent = this.formatCurrency(totalSaidas);
     document.getElementById('kpiSaidasQtd').textContent = `${countSaidas} operação(ões)`;
     document.getElementById('kpiEntradasValor').textContent = this.formatCurrency(totalEntradas);
@@ -579,13 +593,8 @@ class AppController {
 
     document.getElementById('kpiTicketValor').textContent = this.formatCurrency(ticketMedio);
 
-    // Painel de Reposição
     await this.renderLowStockPanel();
-
-    // Top 5 Mais Vendidos
     this.renderTopProducts(productSalesMap);
-
-    // Gráfico Comparativo
     await this.renderCashflowChart();
   }
 
@@ -1114,7 +1123,7 @@ class AppController {
 
     try {
       const createdMov = await window.dataService.createMovement(movementData, user);
-      this.showToast(`${this.posMode === 'SAIDA' ? 'Saída' : 'Entrada'} registrada com sucesso!`, 'success');
+      this.showToast(`${this.posMode === 'SAIDA' ? 'Saída' : 'Entrada'} confirmada e sincronizada ao vivo!`, 'success');
       this.showReceiptModal(createdMov);
       this.clearPosCart();
     } catch (err) {
@@ -1184,7 +1193,7 @@ class AppController {
   }
 
   /* ==========================================================================
-     ABA 3: PRODUTOS & GESTÃO DE ESTOQUE (COM EMPTY STATES)
+     ABA 3: PRODUTOS & GESTÃO DE ESTOQUE
      ========================================================================== */
   async renderProducts() {
     const products = await window.dataService.getProducts();
@@ -1379,9 +1388,9 @@ class AppController {
       return `
         <div class="glass-panel prod-card-mobile">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-            <div>
+            <div style="min-width: 0; flex: 1;">
               <span style="font-size: 0.72rem; color: var(--primary); font-weight: 700;">${this.escapeHtml(prod.sku)}</span>
-              <h4 style="font-size: 1rem; font-weight: 700;">${this.escapeHtml(prod.name)}</h4>
+              <h4 style="font-size: 1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${this.escapeHtml(prod.name)}</h4>
               <span class="badge badge-secondary" style="margin-top: 4px;">${this.escapeHtml(prod.category)}</span>
             </div>
             ${statusBadge}
@@ -1419,17 +1428,13 @@ class AppController {
     const q = Number(quantity || 0);
     const m = Number(minStock || 0);
 
-    if (q === 0) {
-      return '<span class="badge badge-danger">Sem Estoque</span>';
-    } else if (q <= m) {
-      return '<span class="badge badge-warning">Estoque Baixo</span>';
-    } else {
-      return '<span class="badge badge-success">Normal</span>';
-    }
+    if (q === 0) return '<span class="badge badge-danger">Sem Estoque</span>';
+    if (q <= m) return '<span class="badge badge-warning">Estoque Baixo</span>';
+    return '<span class="badge badge-success">Normal</span>';
   }
 
   /* ==========================================================================
-     MODAL DE PRODUTO (NOVO / EDITAR)
+     MODAL DE PRODUTO
      ========================================================================== */
   async openProductModal(productId = null, prefilledSku = null) {
     const modal = document.getElementById('productModal');
@@ -1616,7 +1621,7 @@ class AppController {
   }
 
   /* ==========================================================================
-     ABA 4: HISTÓRICO & RELATÓRIOS (COM EMPTY STATES)
+     ABA 4: HISTÓRICO & RELATÓRIOS (DESKTOP TABELA + MOBILE CARDS)
      ========================================================================== */
   async renderHistory() {
     await this.filterHistoryList();
@@ -1639,7 +1644,10 @@ class AppController {
 
     const movements = await window.dataService.getMovements(filters);
     const allMovements = await window.dataService.getMovements();
-    this.renderHistoryTable(movements, allMovements.length === 0);
+    const isTotallyEmpty = allMovements.length === 0;
+
+    this.renderHistoryTable(movements, isTotallyEmpty);
+    this.renderHistoryCardsMobile(movements, isTotallyEmpty);
   }
 
   renderHistoryTable(movements, isTotallyEmpty) {
@@ -1708,6 +1716,75 @@ class AppController {
     this.refreshIcons();
   }
 
+  // Cards Responsivos para Histórico Mobile
+  renderHistoryCardsMobile(movements, isTotallyEmpty) {
+    const container = document.getElementById('historyCardsMobileContainer');
+    if (!container) return;
+
+    if (isTotallyEmpty) {
+      container.innerHTML = `
+        <div class="empty-state" style="padding: 40px 16px;">
+          <div class="empty-state-icon"><i data-lucide="receipt"></i></div>
+          <h3>Nenhuma movimentação</h3>
+          <p>Seu histórico de vendas e compras aparecerá aqui.</p>
+          <button class="btn btn-primary" onclick="app.switchTab('pos')">
+            <i data-lucide="arrow-left-right"></i> Nova Operação
+          </button>
+        </div>
+      `;
+      this.refreshIcons();
+      return;
+    }
+
+    if (movements.length === 0) {
+      container.innerHTML = `
+        <div style="text-align: center; color: var(--text-muted); padding: 30px;">
+          Nenhuma movimentação para os filtros selecionados.
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = movements.map(mov => {
+      const isReverted = mov.status === 'Estornada';
+      const formattedDate = new Date(mov.date).toLocaleString('pt-BR');
+      const typeBadge = this.getMovementTypeBadge(mov.type);
+      const totalItemsCount = mov.items ? mov.items.reduce((acc, i) => acc + Number(i.quantity || 0), 0) : 0;
+      const cardTypeClass = mov.type === 'SAIDA' ? 'type-saida' : mov.type === 'ENTRADA' ? 'type-entrada' : 'type-ajuste';
+
+      return `
+        <div class="glass-panel hist-card-mobile ${cardTypeClass} ${isReverted ? 'mov-row-reverted' : ''}">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-size: 0.75rem; color: var(--text-muted);">${formattedDate}</span>
+            <span class="badge ${isReverted ? 'badge-danger' : 'badge-success'}">${mov.status}</span>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div>
+              <code style="font-weight: 700; color: var(--text-primary); font-size: 0.95rem;">${mov.id}</code>
+              <div style="margin-top: 4px;">${typeBadge} <strong style="font-size: 0.82rem; margin-left: 4px;">${this.escapeHtml(mov.subtype)}</strong></div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 1.15rem; font-weight: 700; color: ${mov.type === 'SAIDA' ? 'var(--mode-saida)' : 'var(--mode-entrada)'};">
+                ${this.formatCurrency(mov.total)}
+              </div>
+              <span style="font-size: 0.75rem; color: var(--text-muted);">${totalItemsCount} unidade(s)</span>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border-glass);">
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Por: ${this.escapeHtml(mov.operatorName)}</span>
+            <button class="btn btn-secondary btn-sm" onclick="app.openDetailModal('${mov.id}')">
+              <i data-lucide="eye" style="width: 14px; height: 14px;"></i> Detalhes
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    this.refreshIcons();
+  }
+
   getMovementTypeBadge(type) {
     if (type === 'SAIDA') return '<span class="badge badge-success">Saída</span>';
     if (type === 'ENTRADA') return '<span class="badge badge-warning">Entrada</span>';
@@ -1716,7 +1793,7 @@ class AppController {
   }
 
   /* ==========================================================================
-     MODAL DE DETALHES DA MOVIMENTAÇÃO & ESTORNO
+     MODAL DE DETALHES & ESTORNO
      ========================================================================== */
   async openDetailModal(movementId) {
     const mov = await window.dataService.getMovementById(movementId);
@@ -1801,7 +1878,7 @@ class AppController {
 
     try {
       await window.dataService.reverseMovement(this.activeMovementDetail.id, reason.trim(), user);
-      this.showToast(`Movimentação ${this.activeMovementDetail.id} estornada com sucesso! O estoque foi recalculado.`, 'success');
+      this.showToast(`Movimentação ${this.activeMovementDetail.id} estornada! Estoque recalculado com concorrência segura.`, 'success');
       this.closeDetailModal();
       this.renderHistory();
       if (this.currentTab === 'dashboard') this.renderDashboard();
@@ -1922,9 +1999,6 @@ class AppController {
     }, duration);
   }
 
-  /* ==========================================================================
-     UTILITÁRIOS
-     ========================================================================== */
   formatCurrency(value) {
     return Number(value || 0).toLocaleString('pt-BR', {
       style: 'currency',
@@ -1943,5 +2017,4 @@ class AppController {
   }
 }
 
-// Instanciação e exposição global
 window.app = new AppController();
