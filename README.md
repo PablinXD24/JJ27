@@ -1,9 +1,19 @@
-# OmniStock & Caixa V2.1 📦⚡
+# OmniStock & Caixa V2.3 📦⚡
 
-Sistema de Controle de Entrada e Saída (Estoque e Caixa / PDV) para Lojas de Varejo com persistência em nuvem em tempo real (Firebase), leitura de código de barras e QR Code via câmera mobile, gerador de etiquetas e recibo térmico de 80mm.
+Sistema de Controle de Entrada e Saída (Estoque e Caixa / PDV) para Lojas de Varejo com persistência em nuvem em tempo real (Firebase), responsividade total para WebApp Mobile (PWA), leitura de código de barras e QR Code via câmera mobile, gerador de etiquetas e recibo térmico de 80mm.
+
+## 📱 Recursos de WebApp Mobile (PWA)
+- **Instalação Nativa (PWA):** Instale como aplicativo standalone no Android (Chrome/Edge) e iOS (Safari - "Adicionar à Tela de Início").
+- **Barra Flutuante de Checkout (PDV):** Acesso rápido aos totais e finalização da venda em telas mobile sem necessidade de rolar longas listas.
+- **Modais em Bottom-Sheet:** Interface deslizante de baixo para cima com handle tátil e fechamento ao tocar no backdrop.
+- **Controles de Câmera & Lanterna:** Scanner integrado com alternância de câmera e botão de lanterna (torch) em dispositivos compatíveis.
+- **Teclados Virtuais Otimizados:** Campos numéricos com `inputmode="decimal"` e `inputmode="numeric"`, e busca com `enterkeyhint="search"`.
+- **Feedback Tátil Háptico & Sonoro:** Vibração háptica de confirmação ao bipar, adicionar produtos e finalizar movimentações.
+- **Respeito a Áreas Seguras (Safe Area):** Compatibilidade com entalhes (notches) e barras de navegação gestual do iOS/Android (`viewport-fit=cover`).
 
 ## 🚀 Tecnologias Utilizadas
 - **HTML5 & CSS3:** Design System moderno **Liquid Glass** com suporte a Tema Claro e Escuro.
+- **PWA (Progressive Web App):** Manifesto oficial (`manifest.webmanifest`), ícones adaptativos e Service Worker (`sw.js`).
 - **JavaScript Puro (ES6+):** Arquitetura assíncrona e modular.
 - **Firebase Authentication:** Login com E-mail/Senha e autenticação oficial com o Google (`signInWithPopup`).
 - **Firebase Realtime Database:** Sincronização instantânea multi-dispositivo via listeners `onValue`.

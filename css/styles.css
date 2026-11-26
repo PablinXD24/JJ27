@@ -103,6 +103,17 @@ html, body {
   max-width: 100%;
   overflow-x: hidden;
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+button, a, .filter-chip, .pos-mode-btn {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button:active, .filter-chip:active, .pos-mode-btn:active, .mobile-nav-item:active {
+  transform: scale(0.97);
 }
 
 body {
@@ -198,6 +209,49 @@ i[data-lucide], svg.lucide {
 @keyframes livePulse {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.4); opacity: 0.55; }
+}
+
+/* ==========================================================================
+   BOTÃO DE INSTALAÇÃO WEBAPP (PWA) & ELEMENTOS MOBILE NATIVOS
+   ========================================================================== */
+.btn-pwa-install {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-full);
+  padding: 6px 12px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 10px var(--primary-glow);
+  transition: all var(--transition-fast);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: nowrap;
+}
+
+.btn-pwa-install:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.btn-pwa-install:active {
+  transform: scale(0.96) !important;
+}
+
+/* Handle / Pegador de Folha para Modais (Estilo Bottom Sheet) */
+.modal-sheet-handle {
+  display: none;
+}
+
+/* Barra Flutuante Mobile de Checkout PDV (Padrão Desktop: Oculta) */
+.pos-mobile-floating-bar {
+  display: none;
 }
 
 /* ==========================================================================
@@ -2003,29 +2057,116 @@ i[data-lucide], svg.lucide {
     min-height: 44px !important;
   }
 
-  /* 7. Modais em Smartphones (Até 96vw) */
+  /* 7. Modais em Smartphones (Estilo Bottom Sheet com Drag Handle) */
   .modal-overlay {
-    padding: 10px !important;
+    padding: 0 !important;
+    align-items: flex-end !important;
+  }
+
+  .modal-sheet-handle {
+    display: block !important;
+    width: 44px !important;
+    height: 5px !important;
+    background: rgba(255, 255, 255, 0.25) !important;
+    border-radius: var(--radius-full) !important;
+    margin: -4px auto 14px !important;
+    flex-shrink: 0 !important;
+  }
+
+  body.light-theme .modal-sheet-handle {
+    background: rgba(0, 0, 0, 0.2) !important;
   }
 
   .modal-card {
-    max-width: min(96vw, 540px) !important;
+    max-width: 100vw !important;
+    width: 100% !important;
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    border-top-left-radius: 24px !important;
+    border-top-right-radius: 24px !important;
     max-height: 90vh !important;
-    padding: 16px 14px !important;
-    border-radius: var(--radius-lg) !important;
+    padding: 18px 16px calc(24px + env(safe-area-inset-bottom)) 16px !important;
+    transform: translateY(100%);
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6) !important;
+  }
+
+  .modal-overlay.active .modal-card {
+    transform: translateY(0) !important;
   }
 
   .modal-header {
     position: sticky !important;
-    top: -16px !important;
+    top: -18px !important;
     z-index: 10 !important;
-    padding: 12px 0 10px !important;
+    padding: 10px 0 !important;
     margin-bottom: 14px !important;
     background: var(--bg-surface-elevated) !important;
   }
 
   .modal-header h3 {
     font-size: 1.10rem;
+  }
+
+  /* Barra Flutuante Mobile de Checkout PDV */
+  .pos-mobile-floating-bar {
+    display: flex !important;
+    position: fixed !important;
+    bottom: calc(64px + env(safe-area-inset-bottom) + 10px) !important;
+    left: 14px !important;
+    right: 14px !important;
+    background: var(--bg-surface-elevated) !important;
+    backdrop-filter: blur(24px) !important;
+    -webkit-backdrop-filter: blur(24px) !important;
+    border: 1px solid var(--border-glass-focus) !important;
+    border-radius: var(--radius-lg) !important;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12) inset !important;
+    padding: 10px 16px !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    z-index: 95 !important;
+    animation: slideUpFloat 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
+
+  .pos-mobile-floating-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pos-mobile-floating-count {
+    font-size: 0.70rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .pos-mobile-floating-total {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--success);
+    line-height: 1.1;
+  }
+
+  .btn-mobile-checkout {
+    padding: 10px 18px !important;
+    font-size: 0.90rem !important;
+    font-weight: 700 !important;
+    border-radius: var(--radius-md) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-height: 44px !important;
+    box-shadow: 0 4px 14px var(--success-glow) !important;
+    touch-action: manipulation !important;
+  }
+
+  @keyframes slideUpFloat {
+    from { transform: translateY(24px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
   }
 
   .form-row {
@@ -2097,9 +2238,26 @@ i[data-lucide], svg.lucide {
     font-size: 0.68rem !important;
   }
 
+  .pos-mobile-floating-bar {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: calc(64px + env(safe-area-inset-bottom) + 6px) !important;
+    padding: 8px 12px !important;
+  }
+
+  .pos-mobile-floating-total {
+    font-size: 1.15rem !important;
+  }
+
+  .btn-mobile-checkout {
+    padding: 8px 14px !important;
+    font-size: 0.85rem !important;
+  }
+
   .modal-card {
-    max-width: 96vw !important;
-    padding: 14px 10px !important;
+    max-width: 100vw !important;
+    width: 100% !important;
+    padding: 16px 12px calc(24px + env(safe-area-inset-bottom)) 12px !important;
   }
 
   .chart-container {

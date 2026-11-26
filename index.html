@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>OmniStock & Caixa - Controle de Entrada e Saída (V2.3)</title>
   
+  <!-- PWA & Mobile WebApp Capabilities -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="application-name" content="OmniStock">
+  <meta name="apple-mobile-web-app-title" content="OmniStock">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
   <!-- Estilos e Design System Liquid Glass -->
   <link rel="stylesheet" href="css/styles.css">
 
@@ -36,6 +48,7 @@
   <!-- MODAL 1: AUTENTICAÇÃO FIREBASE (LOGIN / REGISTRO / GOOGLE / CONVIDADO) -->
   <div class="modal-overlay" id="authModal">
     <div class="modal-card">
+      <div class="modal-sheet-handle"></div>
       <div style="text-align: center; margin-bottom: 20px;">
         <div class="brand-logo-icon" style="margin: 0 auto 14px; width: 54px; height: 54px; border-radius: 16px;">
           <i data-lucide="store" style="width: 28px; height: 28px;"></i>
@@ -121,12 +134,16 @@
         </div>
       </div>
 
-      <!-- Status de Sincronização em Tempo Real Desktop -->
-      <div style="margin-bottom: 14px;">
+      <!-- Status de Sincronização em Tempo Real Desktop & PWA -->
+      <div style="margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px;">
         <div class="live-sync-indicator" id="sidebarLiveSync">
           <span class="live-sync-pulse"></span>
           <span id="sidebarLiveSyncText">Sincronizado ao vivo</span>
         </div>
+        <button type="button" class="btn-pwa-install" id="sidebarBtnInstall" style="display: none;" onclick="app.promptPwaInstall()">
+          <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+          <span>Instalar WebApp</span>
+        </button>
       </div>
 
       <nav class="nav-menu">
@@ -170,26 +187,32 @@
       </div>
     </aside>
 
-    <!-- MOBILE TOP HEADER -->
+    <!-- MOBILE TOP HEADER (Ergonômico & WebApp) -->
     <header class="mobile-header">
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <div class="brand-logo-icon" style="width: 34px; height: 34px;">
+      <div style="display: flex; align-items: center; gap: 8px; cursor: pointer;" onclick="app.openAuthModalIfLoggedOut()">
+        <div class="brand-logo-icon" style="width: 36px; height: 36px;">
           <i data-lucide="layers" style="width: 18px; height: 18px;"></i>
         </div>
-        <div>
+        <div style="min-width: 0;">
           <h3 style="font-size: 0.95rem; font-weight: 700; line-height: 1.1;">OmniStock</h3>
-          <span style="font-size: 0.70rem; color: var(--text-muted);" id="mobileOpName">Clique para Entrar</span>
+          <span style="font-size: 0.70rem; color: var(--text-muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="mobileOpName">Clique para Entrar</span>
         </div>
       </div>
 
       <div style="display: flex; align-items: center; gap: 6px;">
+        <!-- Botão PWA Instalar no Mobile -->
+        <button type="button" class="btn-pwa-install" id="mobileBtnInstall" style="display: none;" onclick="app.promptPwaInstall()" title="Instalar Aplicativo OmniStock">
+          <i data-lucide="download" style="width: 13px; height: 13px;"></i>
+          <span>Instalar</span>
+        </button>
+
         <!-- Indicador de Status Live no Mobile -->
         <div class="live-sync-indicator" id="mobileLiveSync">
           <span class="live-sync-pulse"></span>
           <span id="mobileLiveSyncText">Ao vivo</span>
         </div>
 
-        <button class="theme-btn" onclick="app.toggleTheme()" style="padding: 6px 8px; min-height: 36px;">
+        <button class="theme-btn" onclick="app.toggleTheme()" style="padding: 6px 8px; min-height: 36px;" title="Alternar Tema">
           <i data-lucide="sun" id="mobileThemeIcon" style="width: 16px; height: 16px;"></i>
         </button>
         <button class="btn btn-secondary btn-icon" style="width: 36px; height: 36px; min-width: 36px; min-height: 36px;" onclick="app.logout()" title="Logout">
@@ -358,7 +381,7 @@
             
             <div class="pos-search-box">
               <i data-lucide="search" class="search-icon"></i>
-              <input type="text" class="input-glass" id="posProductSearch" placeholder="Digite nome ou SKU (Enter adiciona)..." autocomplete="off" oninput="app.handlePosSearchInput(this.value)" onkeydown="app.handlePosSearchKeydown(event)">
+              <input type="text" class="input-glass" id="posProductSearch" placeholder="Digite nome ou SKU (Enter adiciona)..." autocomplete="off" inputmode="search" enterkeyhint="search" oninput="app.handlePosSearchInput(this.value)" onkeydown="app.handlePosSearchKeydown(event)">
               
               <!-- Dropdown de resultados -->
               <div class="pos-search-results" id="posSearchResults"></div>
@@ -409,7 +432,7 @@
                 </div>
                 <div class="form-group">
                   <label for="posDiscount">Desconto (R$):</label>
-                  <input type="number" step="0.01" min="0" class="input-glass" id="posDiscount" value="0.00" oninput="app.updatePosTotals()">
+                  <input type="number" step="0.01" min="0" inputmode="decimal" class="input-glass" id="posDiscount" value="0.00" oninput="app.updatePosTotals()">
                 </div>
               </div>
             </div>
@@ -470,6 +493,18 @@
             </div>
           </div>
         </div>
+
+        <!-- Barra Flutuante Mobile de Resumo & Checkout Rápido -->
+        <div class="pos-mobile-floating-bar" id="posMobileFloatingBar" style="display: none;">
+          <div class="pos-mobile-floating-info">
+            <span class="pos-mobile-floating-count" id="posMobileFloatingCount">0 itens</span>
+            <span class="pos-mobile-floating-total" id="posMobileFloatingTotal">R$ 0,00</span>
+          </div>
+          <button type="button" class="btn btn-success btn-mobile-checkout" onclick="app.scrollToPosCheckout()">
+            <span>Revisar & Cobrar</span>
+            <i data-lucide="arrow-right" style="width: 18px; height: 18px;"></i>
+          </button>
+        </div>
       </section>
 
       <!-- ========================================================
@@ -521,7 +556,7 @@
         <div class="glass-panel" style="padding: 16px 20px; margin-bottom: 20px;">
           <div class="products-filter-bar" style="margin-bottom: 0;">
             <div style="flex: 1; min-width: 220px; position: relative;">
-              <input type="text" class="input-glass" id="productsSearchInput" placeholder="Buscar por Nome, SKU ou Categoria..." oninput="app.filterProductsList()">
+              <input type="text" class="input-glass" id="productsSearchInput" placeholder="Buscar por Nome, SKU ou Categoria..." autocomplete="off" inputmode="search" enterkeyhint="search" oninput="app.filterProductsList()">
             </div>
             
             <div class="filter-chips">
@@ -594,7 +629,7 @@
           <div class="history-filter-grid">
             <div class="form-group" style="margin-bottom: 0;">
               <label>Busca Textual:</label>
-              <input type="text" class="input-glass" id="histSearchInput" placeholder="ID, Cliente, Fornecedor ou Item..." oninput="app.filterHistoryList()">
+              <input type="text" class="input-glass" id="histSearchInput" placeholder="ID, Cliente, Fornecedor ou Item..." autocomplete="off" inputmode="search" enterkeyhint="search" oninput="app.filterHistoryList()">
             </div>
             <div class="form-group" style="margin-bottom: 0;">
               <label>Tipo de Operação:</label>
@@ -683,6 +718,7 @@
        ======================================================== -->
   <div class="modal-overlay" id="productModal">
     <div class="modal-card">
+      <div class="modal-sheet-handle"></div>
       <div class="modal-header">
         <h3 id="productModalTitle">Cadastrar Novo Produto</h3>
         <button class="modal-close-btn" onclick="app.closeProductModal()"><i data-lucide="x"></i></button>
@@ -727,18 +763,18 @@
           </div>
           <div class="form-group">
             <label for="prodFormMinStock">Estoque Mínimo para Alerta *</label>
-            <input type="number" min="0" class="input-glass" id="prodFormMinStock" required value="5">
+            <input type="number" min="0" inputmode="numeric" class="input-glass" id="prodFormMinStock" required value="5">
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
             <label for="prodFormCost">Preço de Custo (R$) *</label>
-            <input type="number" step="0.01" min="0" class="input-glass" id="prodFormCost" required value="0.00" oninput="app.calculateMarginPreview()">
+            <input type="number" step="0.01" min="0" inputmode="decimal" class="input-glass" id="prodFormCost" required value="0.00" oninput="app.calculateMarginPreview()">
           </div>
           <div class="form-group">
             <label for="prodFormSale">Preço de Venda (R$) *</label>
-            <input type="number" step="0.01" min="0" class="input-glass" id="prodFormSale" required value="0.00" oninput="app.calculateMarginPreview()">
+            <input type="number" step="0.01" min="0" inputmode="decimal" class="input-glass" id="prodFormSale" required value="0.00" oninput="app.calculateMarginPreview()">
           </div>
         </div>
 
@@ -757,7 +793,7 @@
         <!-- Campo de Estoque Inicial (Apenas na criação) -->
         <div class="form-group" id="prodFormInitialStockWrap">
           <label for="prodFormInitialQty">Estoque Inicial (Unidades):</label>
-          <input type="number" min="0" class="input-glass" id="prodFormInitialQty" value="0">
+          <input type="number" min="0" inputmode="numeric" class="input-glass" id="prodFormInitialQty" value="0">
         </div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
@@ -780,6 +816,7 @@
        ======================================================== -->
   <div class="modal-overlay" id="scannerModal">
     <div class="modal-card" style="text-align: center;">
+      <div class="modal-sheet-handle"></div>
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 8px;">
           <i data-lucide="scan-line" style="color: var(--primary);"></i>
@@ -808,7 +845,10 @@
         Aponte a câmera para o código de barras ou QR Code do produto.
       </p>
 
-      <div style="display: flex; gap: 10px; justify-content: center;">
+      <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnToggleTorch" onclick="app.toggleScannerTorch()" style="display: none;">
+          <i data-lucide="flashlight"></i> Lanterna
+        </button>
         <button type="button" class="btn btn-secondary btn-sm" onclick="app.switchScannerCamera()">
           <i data-lucide="refresh-cw"></i> Alternar Câmera
         </button>
@@ -824,6 +864,7 @@
        ======================================================== -->
   <div class="modal-overlay" id="labelModal">
     <div class="modal-card">
+      <div class="modal-sheet-handle"></div>
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 8px;">
           <i data-lucide="tag" style="color: var(--primary);"></i>
@@ -863,6 +904,7 @@
        ======================================================== -->
   <div class="modal-overlay" id="adjustStockModal">
     <div class="modal-card">
+      <div class="modal-sheet-handle"></div>
       <div class="modal-header">
         <h3>Ajuste Manual de Estoque</h3>
         <button class="modal-close-btn" onclick="app.closeAdjustModal()"><i data-lucide="x"></i></button>
@@ -880,7 +922,7 @@
         </div>
         <div class="form-group">
           <label for="adjustNewQty">Nova Quantidade Real *</label>
-          <input type="number" min="0" class="input-glass" id="adjustNewQty" required oninput="app.calculateAdjustDiff()">
+          <input type="number" min="0" inputmode="numeric" class="input-glass" id="adjustNewQty" required oninput="app.calculateAdjustDiff()">
         </div>
       </div>
 
@@ -907,6 +949,7 @@
        ======================================================== -->
   <div class="modal-overlay" id="receiptModal">
     <div class="modal-card">
+      <div class="modal-sheet-handle"></div>
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 8px;">
           <div style="width: 28px; height: 28px; border-radius: 50%; background: rgba(16, 185, 129, 0.2); color: var(--success); display: flex; align-items: center; justify-content: center;">
@@ -984,6 +1027,7 @@
        ======================================================== -->
   <div class="modal-overlay" id="movementDetailModal">
     <div class="modal-card">
+      <div class="modal-sheet-handle"></div>
       <div class="modal-header">
         <div>
           <h3 id="movDetailId">Movimentação #000000</h3>

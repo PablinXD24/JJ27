@@ -1,0 +1,49 @@
+{
+  "name": "OmniStock & Caixa - Controle de Estoque e PDV",
+  "short_name": "OmniStock",
+  "description": "Sistema de Controle de Entrada e Saída (Estoque e Caixa / PDV) em tempo real",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "lang": "pt-BR",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nova Movimentação (PDV)",
+      "short_name": "Terminal",
+      "description": "Abrir o terminal para registrar entrada ou saída",
+      "url": "./index.html#pos",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Estoque & Produtos",
+      "short_name": "Estoque",
+      "description": "Consultar produtos e níveis de estoque",
+      "url": "./index.html#products",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

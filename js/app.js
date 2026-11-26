@@ -23,6 +23,11 @@ class AppController {
     this.lastScanTime = 0;
     this.currentCameraIndex = 0;
     this.availableCameras = [];
+    this.isTorchOn = false;
+
+    // PWA & Instalação
+    this.deferredPwaPrompt = null;
+    this.initPwa();
 
     this.audioCtx = null;
 
@@ -75,6 +80,20 @@ class AppController {
       if (this.currentTab === 'history') this.renderHistory();
       if (this.currentTab === 'dashboard') this.renderDashboard();
     });
+
+    // Fechamento ergonômico de modais ao tocar no backdrop externo
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+          if (overlay.id === 'authModal' && !window.dataService.getCurrentUser()) return;
+          if (overlay.id === 'scannerModal') {
+            this.stopScanner();
+          } else {
+            overlay.classList.remove('active');
+          }
+        }
+      });
+    });
   }
 
   refreshIcons() {
@@ -103,6 +122,55 @@ class AppController {
       if (mobileBadge) mobileBadge.className = 'live-sync-indicator offline';
       if (mobileText) mobileText.textContent = 'Offline';
     }
+  }
+
+  /* ==========================================================================
+     SUPORTE A PWA & INSTALAÇÃO COMO WEBAPP
+     ========================================================================== */
+  initPwa() {
+    if ('serviceWorker' in navigator && (window.location.protocol.startsWith('http') || window.location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then((reg) => console.log('OmniStock PWA Service Worker registrado com escopo:', reg.scope))
+          .catch((err) => console.warn('Aviso PWA Service Worker:', err));
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      this.deferredPwaPrompt = e;
+      const mobBtn = document.getElementById('mobileBtnInstall');
+      const sideBtn = document.getElementById('sidebarBtnInstall');
+      if (mobBtn) mobBtn.style.display = 'inline-flex';
+      if (sideBtn) sideBtn.style.display = 'inline-flex';
+      this.refreshIcons();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      this.deferredPwaPrompt = null;
+      const mobBtn = document.getElementById('mobileBtnInstall');
+      const sideBtn = document.getElementById('sidebarBtnInstall');
+      if (mobBtn) mobBtn.style.display = 'none';
+      if (sideBtn) sideBtn.style.display = 'none';
+      this.showToast('OmniStock instalado com sucesso!', 'success');
+    });
+  }
+
+  async promptPwaInstall() {
+    if (!this.deferredPwaPrompt) {
+      this.showToast('Para instalar no iOS, toque no ícone de Compartilhar e selecione "Adicionar à Tela de Início".', 'info', 5000);
+      return;
+    }
+    this.deferredPwaPrompt.prompt();
+    const { outcome } = await this.deferredPwaPrompt.userChoice;
+    if (outcome === 'accepted') {
+      this.showToast('Iniciando instalação...', 'success');
+    }
+    this.deferredPwaPrompt = null;
+    const mobBtn = document.getElementById('mobileBtnInstall');
+    const sideBtn = document.getElementById('sidebarBtnInstall');
+    if (mobBtn) mobBtn.style.display = 'none';
+    if (sideBtn) sideBtn.style.display = 'none';
   }
 
   /* ==========================================================================
@@ -257,6 +325,7 @@ class AppController {
      NAVEGAÇÃO POR ABAS
      ========================================================================== */
   switchTab(tabId) {
+    if (navigator.vibrate) navigator.vibrate(15);
     this.currentTab = tabId;
 
     document.querySelectorAll('.sidebar .nav-link').forEach(link => {
@@ -271,9 +340,23 @@ class AppController {
       sec.classList.toggle('active', sec.id === `view-${tabId}`);
     });
 
+    // Visibilidade contextual da barra flutuante mobile de checkout no PDV
+    const floatBar = document.getElementById('posMobileFloatingBar');
+    if (floatBar) {
+      floatBar.style.display = (tabId === 'pos' && this.posCart.length > 0) ? 'flex' : 'none';
+    }
+
     this.renderCurrentTab();
     this.refreshIcons();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  scrollToPosCheckout() {
+    if (navigator.vibrate) navigator.vibrate(20);
+    const target = document.getElementById('btnConfirmMovement') || document.getElementById('posSummaryTotal');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   }
 
   renderCurrentTab() {
@@ -379,11 +462,53 @@ class AppController {
       this.isScannerRunning = true;
       document.getElementById('scannerStatusText').textContent = 'Câmera ativa. Aponte para o código de barras ou QR Code.';
       document.getElementById('scannerStatusText').style.color = 'var(--text-muted)';
+      setTimeout(() => this.checkTorchSupport(), 400);
     } catch (err) {
       console.error('Erro ao iniciar scanner:', err);
       document.getElementById('scannerStatusText').textContent = 'Permissão de câmera negada ou indisponível.';
       document.getElementById('scannerStatusText').style.color = 'var(--danger)';
       this.showToast('Erro ao acessar câmera: ' + err.message, 'error');
+    }
+  }
+
+  async checkTorchSupport() {
+    const btnTorch = document.getElementById('btnToggleTorch');
+    if (!btnTorch) return;
+    btnTorch.style.display = 'none';
+    this.isTorchOn = false;
+
+    try {
+      const videoEl = document.querySelector('#scannerReader video');
+      if (videoEl && videoEl.srcObject) {
+        const track = videoEl.srcObject.getVideoTracks()[0];
+        const capabilities = track.getCapabilities ? track.getCapabilities() : {};
+        if (capabilities.torch) {
+          btnTorch.style.display = 'inline-flex';
+          this.refreshIcons();
+        }
+      }
+    } catch (e) {
+      console.warn('Lanterna não disponível neste dispositivo:', e);
+    }
+  }
+
+  async toggleScannerTorch() {
+    try {
+      const videoEl = document.querySelector('#scannerReader video');
+      if (videoEl && videoEl.srcObject) {
+        const track = videoEl.srcObject.getVideoTracks()[0];
+        this.isTorchOn = !this.isTorchOn;
+        await track.applyConstraints({
+          advanced: [{ torch: this.isTorchOn }]
+        });
+        const btnTorch = document.getElementById('btnToggleTorch');
+        if (btnTorch) {
+          btnTorch.classList.toggle('active', this.isTorchOn);
+          this.showToast(this.isTorchOn ? 'Lanterna ativada' : 'Lanterna desativada', 'info', 1500);
+        }
+      }
+    } catch (e) {
+      this.showToast('Não foi possível acionar a lanterna.', 'warning');
     }
   }
 
@@ -396,6 +521,9 @@ class AppController {
       }
       this.isScannerRunning = false;
     }
+    this.isTorchOn = false;
+    const btnTorch = document.getElementById('btnToggleTorch');
+    if (btnTorch) btnTorch.style.display = 'none';
     const modal = document.getElementById('scannerModal');
     if (modal) modal.classList.remove('active');
   }
@@ -945,6 +1073,7 @@ class AppController {
   }
 
   addItemToPosCart(product) {
+    if (navigator.vibrate) navigator.vibrate(25);
     const existingIndex = this.posCart.findIndex(item => item.productId === product.id);
 
     if (existingIndex > -1) {
@@ -1081,6 +1210,22 @@ class AppController {
     document.getElementById('posSummaryDiscount').textContent = `- ${this.formatCurrency(discount)}`;
     document.getElementById('posSummaryDiscountRow').style.display = this.posMode === 'SAIDA' ? 'flex' : 'none';
     document.getElementById('posSummaryTotal').textContent = this.formatCurrency(total);
+
+    // Atualiza barra flutuante mobile de checkout
+    const floatBar = document.getElementById('posMobileFloatingBar');
+    const floatCount = document.getElementById('posMobileFloatingCount');
+    const floatTotal = document.getElementById('posMobileFloatingTotal');
+    const totalQty = this.posCart.reduce((acc, i) => acc + i.quantity, 0);
+
+    if (floatBar && floatCount && floatTotal) {
+      if (this.currentTab === 'pos' && this.posCart.length > 0) {
+        floatCount.textContent = `${totalQty} item${totalQty !== 1 ? 's' : ''}`;
+        floatTotal.textContent = this.formatCurrency(total);
+        floatBar.style.display = 'flex';
+      } else {
+        floatBar.style.display = 'none';
+      }
+    }
   }
 
   async finishPosMovement() {
@@ -1136,10 +1281,12 @@ class AppController {
 
     try {
       const createdMov = await window.dataService.createMovement(movementData, user);
+      if (navigator.vibrate) navigator.vibrate([40, 30, 40]);
       this.showToast(`${this.posMode === 'SAIDA' ? 'Saída' : 'Entrada'} confirmada e sincronizada ao vivo!`, 'success');
       this.showReceiptModal(createdMov);
       this.clearPosCart();
     } catch (err) {
+      if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
       this.showToast(err.message, 'error');
     }
   }
