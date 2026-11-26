@@ -97,6 +97,26 @@ body.light-theme {
   padding: 0;
 }
 
+/* Lucide Icons Sizing Global */
+i[data-lucide], svg.lucide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke-width: 2px;
+}
+
+.kpi-icon-badge svg.lucide, .kpi-icon-badge i {
+  width: 20px;
+  height: 20px;
+}
+
+.brand-logo-icon svg.lucide, .brand-logo-icon i {
+  width: 24px;
+  height: 24px;
+}
+
 body {
   font-family: var(--font-family);
   background: var(--bg-base);

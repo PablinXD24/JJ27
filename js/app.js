@@ -185,6 +185,22 @@ class AppController {
     }
   }
 
+  openAuthModalIfLoggedOut() {
+    const user = window.dataService.getCurrentUser();
+    if (!user) {
+      document.getElementById('authModal').classList.add('active');
+    }
+  }
+
+  async handleGuestLogin() {
+    const res = await window.dataService.loginAsGuest();
+    if (res.success) {
+      document.getElementById('authModal').classList.remove('active');
+      this.handleAuthStateChange(res.user);
+      this.showToast('Entrou no Modo de Teste Convidado (Local)!', 'success');
+    }
+  }
+
   async handleGoogleLogin() {
     const result = await window.dataService.loginWithGoogle();
     if (!result.success) {
